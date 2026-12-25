@@ -1,0 +1,2509 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KoncoTani - Asisten Pertanian Multi-Komoditas</title>
+  <meta name="description" content="Asisten pertanian multi-komoditas offline-ready oleh PokTan Sri Utomo: sistem pakar penyakit tanaman, kalkulator dosis, catatan biaya, dan kalender tanam." />
+  <meta name="theme-color" content="#166534" />
+  <!-- Konfigurasi PWA (Manifest & dukungan layar utama Android / iOS) -->
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="KoncoTani" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    /* Variabel ukuran font dasar agar pengguna bisa mengatur skala teks (A- / A / A+) */
+    :root {
+      --base-font-size: 18px;
+    }
+
+    html {
+      font-size: var(--base-font-size);
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f0fdf4;
+      color: #111827;
+      -webkit-tap-highlight-color: transparent;
+      line-height: 1.5;
+    }
+
+    /* Sembunyikan scrollbar horizontal pada tab kategori & filter */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Animasi transisi antar-halaman dan panel hasil */
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .animate-fade-in {
+      animation: fadeIn 0.25s ease-out forwards;
+    }
+
+    /* Perbesar checkbox agar mudah ditekan di layar sentuh */
+    .custom-checkbox {
+      width: 1.25rem;
+      height: 1.25rem;
+      transform: scale(1.4);
+      transform-origin: center;
+      margin: 0.25rem;
+      accent-color: #15803d;
+      flex-shrink: 0;
+    }
+
+    input:not([type="checkbox"]),
+    select {
+      border-color: #cbd5e1 !important;
+      color: #111827;
+      min-height: 50px;
+    }
+
+    /* Tinggi minimal tombol agar nyaman disentuh jari (kecuali nav bawah, kontrol font & audio) */
+    button:not(.nav-btn):not(.font-ctrl-btn):not(.audio-ctrl-btn) {
+      min-height: 48px;
+    }
+
+    #main-app .border-gray-100,
+    #main-app .border-gray-200,
+    #main-app .border-green-100 {
+      border-color: #cbd5e1;
+    }
+
+    /* Navigasi bawah tetap (Bottom Navigation Bar) */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 76px;
+      background: #ffffff;
+      border-top: 2px solid #cbd5e1;
+      box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.08);
+      z-index: 30;
+    }
+
+    .nav-btn {
+      position: relative;
+      height: 76px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      color: #475569;
+      opacity: 0.78;
+      font-size: 13px;
+      line-height: 1.1;
+      font-weight: 600;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      padding: 0 2px;
+      overflow: hidden;
+    }
+
+    .nav-btn span {
+      max-width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .nav-btn svg {
+      box-sizing: content-box;
+      width: 22px;
+      height: 22px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      transition: background-color 0.2s ease, transform 0.2s ease, color 0.2s ease;
+    }
+
+    .nav-btn.active {
+      color: #14532d;
+      opacity: 1;
+      font-weight: 800;
+    }
+
+    .nav-btn.active::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 16%;
+      right: 16%;
+      height: 3.5px;
+      background: #15803d;
+      border-radius: 0 0 6px 6px;
+    }
+
+    .nav-btn.active svg {
+      background: #dcfce7;
+      color: #15803d;
+      transform: translateY(-1px);
+    }
+
+    /* Tombol pengatur ukuran huruf pada header */
+    .font-ctrl-btn {
+      min-width: 34px;
+      height: 34px;
+      padding: 0 8px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 800;
+      line-height: 1;
+      transition: all 0.15s ease;
+    }
+
+    .font-ctrl-btn.active {
+      background: #ffffff;
+      color: #14532d;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+    }
+
+    /* Tombol ikon audio ringkas pada header */
+    .header-audio-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: all 0.15s ease;
+    }
+
+    .header-audio-btn.is-playing {
+      background: #15803d;
+      border-color: #86efac;
+      box-shadow: 0 0 0 2px rgba(134, 239, 172, 0.25);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ================= LAYAR ONBOARDING ================= -->
+  <div id="onboarding-screen" class="fixed inset-0 z-50 bg-gradient-to-b from-green-900 via-green-800 to-green-900 text-white flex flex-col items-center justify-center p-6">
+    <div class="w-full max-w-sm bg-white text-gray-900 rounded-3xl p-6 shadow-2xl animate-fade-in">
+      <div class="text-center mb-6">
+        <!-- Logo Permanen (Terkunci dari kode, tidak dapat diubah oleh pengguna) -->
+        <div class="inline-flex justify-center mb-3">
+          <div
+            id="onboarding-logo-box"
+            class="w-20 h-20 rounded-2xl bg-green-100 flex items-center justify-center shadow-inner overflow-hidden select-none"
+          >
+            <img
+              id="onboarding-logo-img"
+              alt="Logo KoncoTani"
+              class="hidden w-full h-full object-contain p-1 pointer-events-none"
+              draggable="false"
+            />
+            <span id="onboarding-logo-emoji" class="text-4xl leading-none" aria-hidden="true">🌱</span>
+          </div>
+        </div>
+
+        <h1 class="text-2xl font-extrabold text-green-900">KoncoTani</h1>
+        <p class="text-sm text-gray-600 mt-1">
+          Asisten'e Wong Tani
+        </p>
+      </div>
+      <form id="onboarding-form" class="space-y-4">
+        <div>
+          <label for="nickname-input" class="block text-sm font-bold text-gray-800 mb-1.5">
+            Siapa nama panggilan Anda?
+          </label>
+          <input
+            id="nickname-input"
+            type="text"
+            placeholder="Contoh: Gus Haren / Zen RT"
+            maxlength="24"
+            class="w-full px-4 py-3.5 rounded-xl border-2 border-green-200 focus:border-green-600 focus:outline-none text-base font-medium bg-green-50/40"
+            required
+          />
+        </div>
+        <button
+          type="submit"
+          class="w-full py-3.5 rounded-xl bg-green-700 hover:bg-green-800 active:scale-[0.98] text-white font-bold text-base shadow-md transition"
+        >
+          Masuk ke Aplikasi →
+        </button>
+      </form>
+      <p class="text-[12px] text-center text-gray-500 mt-4">
+        Created By: PokTan Sri Utomo
+      </p>
+      <p class="text-[11px] text-center text-gray-500 mt-1">
+        Sumberjo - Karangrejo - Garum - Blitar
+      </p>
+    </div>
+  </div>
+
+  <!-- ================= APLIKASI UTAMA ================= -->
+  <div id="main-app" class="hidden min-h-screen flex flex-col pb-24">
+    <header class="sticky top-0 z-30 bg-green-800 text-white shadow-md">
+      <div class="max-w-xl mx-auto px-3 sm:px-4 py-3 flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-extrabold tracking-tight flex items-center gap-1.5">
+            <!-- Logo permanen di header -->
+            <img
+              id="header-logo-img"
+              alt="Logo KoncoTani"
+              class="hidden w-6 h-6 rounded-md object-contain bg-white p-0.5 shrink-0 pointer-events-none"
+              draggable="false"
+            />
+            <span id="header-logo-emoji" class="leading-none" aria-hidden="true">🌱</span>
+            <span class="truncate">KoncoTani</span>
+          </h1>
+          <p class="text-[11px] text-green-100/90 truncate" id="header-subtitle">
+            Created By: PokTan Sri Utomo
+          </p>
+        </div>
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <button
+            id="btn-toggle-audio"
+            type="button"
+            class="audio-ctrl-btn header-audio-btn text-green-100 bg-green-950/60 hover:bg-green-900 border border-green-700/80"
+            title="Suara Sawah: Mati"
+            aria-label="Nyalakan suara suasana sawah"
+            aria-pressed="false"
+          >
+            <span id="header-audio-icon" class="text-sm leading-none" aria-hidden="true">🔇</span>
+          </button>
+          <div class="flex items-center gap-0.5 bg-green-950/60 p-1 rounded-xl border border-green-700/80" role="group" aria-label="Ukuran huruf">
+            <button type="button" data-font="16" class="font-ctrl-btn text-green-100 hover:bg-green-900" title="Normal (16px)">A-</button>
+            <button type="button" data-font="18" class="font-ctrl-btn text-green-100 hover:bg-green-900 active" title="Besar (18px)">A</button>
+            <button type="button" data-font="21" class="font-ctrl-btn text-green-100 hover:bg-green-900" title="Ekstra Besar (21px)">A+</button>
+          </div>
+          <button
+            id="btn-change-name"
+            type="button"
+            class="shrink-0 text-[11px] sm:text-xs font-semibold bg-green-900/70 hover:bg-green-900 text-green-100 px-2.5 sm:px-3 py-1.5 rounded-full border border-green-700/80 transition"
+          >
+            Ganti Nama
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 w-full max-w-xl mx-auto px-4 pt-4">
+      <!-- 1. BERANDA -->
+      <section id="view-home" class="animate-fade-in space-y-4">
+        <div class="bg-gradient-to-br from-green-700 to-green-900 text-white rounded-2xl p-4 shadow-md">
+          <h2 class="text-xl font-extrabold" id="home-greeting">Halo, Petani!</h2>
+          <div class="mt-2 flex flex-wrap items-center gap-2">
+            <div class="inline-flex items-center gap-1.5 bg-green-950/40 border border-green-500/30 rounded-xl px-3 py-1.5 text-[11px] font-semibold text-green-100">
+              <span>🕒</span>
+              <span id="live-datetime">Memuat waktu...</span>
+            </div>
+            <div class="inline-flex items-center gap-1.5 bg-green-950/40 border border-green-500/30 rounded-xl px-3 py-1.5 text-[11px] font-semibold text-green-100">
+              <span>🌡️</span>
+              <span id="live-temperature">--°C</span>
+            </div>
+            <button
+              id="btn-home-audio"
+              type="button"
+              class="audio-ctrl-btn inline-flex items-center gap-1.5 bg-green-950/40 hover:bg-green-950/60 border border-green-500/30 rounded-xl px-3 py-1.5 text-[11px] font-semibold text-green-100 transition"
+              aria-pressed="false"
+            >
+              <span id="home-audio-icon" aria-hidden="true">🔇</span>
+              <span id="home-audio-label">Suara Sawah: Mati</span>
+            </button>
+          </div>
+          <p class="text-xs text-green-100 mt-2">
+            Pantau tanaman, hitung dosis obat/pupuk, catat biaya, dan atur jadwal semprot langsung dari HP.
+          </p>
+          <div class="grid grid-cols-3 gap-2 mt-4">
+            <div class="bg-white/15 backdrop-blur rounded-xl p-2.5 text-center">
+              <div class="text-lg font-extrabold" id="stat-active-crops">2</div>
+              <div class="text-[10px] text-green-100 leading-tight">Komoditas Aktif</div>
+            </div>
+            <div class="bg-white/15 backdrop-blur rounded-xl p-2.5 text-center">
+              <div class="text-sm font-extrabold truncate mt-0.5" id="stat-total-cost">Rp 0</div>
+              <div class="text-[10px] text-green-100 leading-tight">Total Modal</div>
+            </div>
+            <div class="bg-white/15 backdrop-blur rounded-xl p-2.5 text-center">
+              <div class="text-lg font-extrabold" id="stat-reminders">0</div>
+              <div class="text-[10px] text-green-100 leading-tight">Jadwal Aktif</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Banner Pasang PWA (otomatis muncul jika browser mendukung beforeinstallprompt) -->
+        <div id="pwa-install-banner" class="hidden bg-white rounded-2xl p-3.5 shadow-sm border-2 border-green-300 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div class="text-sm font-extrabold text-green-900">Pasang KoncoTani di HP</div>
+            <p class="text-[11px] text-gray-600">Bisa dibuka langsung dari layar utama &amp; tetap jalan offline di sawah.</p>
+          </div>
+          <button
+            id="btn-install-pwa"
+            type="button"
+            class="shrink-0 px-4 py-2.5 rounded-xl bg-green-700 hover:bg-green-800 active:scale-[0.98] text-white text-xs font-bold shadow-sm transition"
+          >
+            Pasang
+          </button>
+        </div>
+
+        <div>
+          <h3 class="text-sm font-extrabold text-green-900 mb-2">Menu Utama</h3>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" onclick="switchView('diagnose')" class="text-left bg-white p-3.5 rounded-2xl border border-green-100 shadow-sm hover:border-green-400 active:scale-[0.98] transition">
+              <span class="text-2xl">🩺</span>
+              <div class="text-sm font-bold text-gray-900 mt-1.5">Sistem Pakar</div>
+              <div class="text-[11px] text-gray-500">Diagnosa penyakit &amp; hama</div>
+            </button>
+            <button type="button" onclick="switchView('calculator')" class="text-left bg-white p-3.5 rounded-2xl border border-green-100 shadow-sm hover:border-green-400 active:scale-[0.98] transition">
+              <span class="text-2xl">🧮</span>
+              <div class="text-sm font-bold text-gray-900 mt-1.5">Kalkulator Dosis</div>
+              <div class="text-[11px] text-gray-500">Takaran pupuk &amp; pestisida</div>
+            </button>
+            <button type="button" onclick="switchView('cost')" class="text-left bg-white p-3.5 rounded-2xl border border-green-100 shadow-sm hover:border-green-400 active:scale-[0.98] transition">
+              <span class="text-2xl">💰</span>
+              <div class="text-sm font-bold text-gray-900 mt-1.5">Catatan Biaya</div>
+              <div class="text-[11px] text-gray-500">Modal, panen &amp; laba/rugi</div>
+            </button>
+            <button type="button" onclick="switchView('calendar')" class="text-left bg-white p-3.5 rounded-2xl border border-green-100 shadow-sm hover:border-green-400 active:scale-[0.98] transition">
+              <span class="text-2xl">📅</span>
+              <div class="text-sm font-bold text-gray-900 mt-1.5">Kalender Tanam</div>
+              <div class="text-[11px] text-gray-500">Pengingat semprot &amp; pupuk</div>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-sm font-extrabold text-green-900">Pilih Komoditas (Diagnosa)</h3>
+            <span class="text-[11px] font-semibold text-green-700 bg-green-100 px-2 py-0.5 rounded-full">2 Aktif</span>
+          </div>
+          <div class="flex gap-2 overflow-x-auto no-scrollbar pb-2 mb-2" id="home-category-tabs"></div>
+          <div class="grid grid-cols-2 gap-2.5" id="home-commodity-grid"></div>
+        </div>
+      </section>
+
+      <!-- 2. SISTEM PAKAR -->
+      <section id="view-diagnose" class="hidden animate-fade-in space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <h2 id="diag-title" class="text-lg font-extrabold text-green-900">Sistem Pakar Tanaman</h2>
+            <p id="diag-subtitle" class="text-xs text-gray-600">Pilih tanaman lalu centang gejala yang terlihat</p>
+          </div>
+          <button id="btn-toggle-history" type="button" class="shrink-0 text-xs font-bold text-green-800 bg-green-100 hover:bg-green-200 px-3 py-1.5 rounded-full transition">
+            Riwayat (<span id="diag-history-count">0</span>)
+          </button>
+        </div>
+
+        <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1" id="diag-commodity-tabs"></div>
+
+        <div id="diag-workspace" class="bg-white rounded-2xl p-4 shadow-sm border border-green-100">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <h3 class="text-sm font-bold text-gray-800" id="diag-active-crop-label">Gejala</h3>
+            <span id="selected-count-badge" class="shrink-0 text-xs font-semibold bg-green-100 text-green-800 px-2.5 py-0.5 rounded-full">0 dipilih</span>
+          </div>
+          <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-2.5 mb-2 border-b border-gray-100" id="part-filter-tabs"></div>
+          <div id="symptom-list" class="flex flex-col gap-2.5 max-h-[48vh] overflow-y-auto pr-0.5"></div>
+          <div class="flex gap-2.5 mt-4 pt-3 border-t border-gray-100">
+            <button id="btn-reset-diag" type="button" class="w-1/3 py-3 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-sm active:scale-[0.98] transition">
+              Reset
+            </button>
+            <button id="btn-run-diag" type="button" class="w-2/3 py-3 rounded-xl bg-green-700 hover:bg-green-800 text-white font-bold text-sm shadow-sm active:scale-[0.98] transition">
+              Diagnosa Sekarang
+            </button>
+          </div>
+        </div>
+
+        <div id="result-panel" class="hidden bg-white rounded-2xl p-4 shadow-md border-2 border-green-300 animate-fade-in">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-sm font-extrabold text-green-900 uppercase tracking-wide">Hasil Analisis</h3>
+            <span class="text-[11px] font-medium text-green-700 bg-green-50 px-2 py-0.5 rounded-full border border-green-200">Tersimpan</span>
+          </div>
+          <div id="result-content"></div>
+        </div>
+
+        <div id="diag-history-panel" class="hidden space-y-3 animate-fade-in">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-sm font-bold text-gray-800">Riwayat Diagnosa Tersimpan</h3>
+            <button id="btn-clear-diag-history" type="button" class="shrink-0 text-xs font-semibold text-red-700 bg-red-50 hover:bg-red-100 px-2.5 py-1 rounded-lg border border-red-200 transition">
+              Hapus Semua
+            </button>
+          </div>
+          <div id="diag-history-list" class="space-y-2.5"></div>
+        </div>
+      </section>
+
+      <!-- 3. KALKULATOR DOSIS -->
+      <section id="view-calculator" class="hidden animate-fade-in space-y-4">
+        <div>
+          <h2 class="text-lg font-extrabold text-green-900">Kalkulator Dosis</h2>
+          <p class="text-xs text-gray-600">Hitung takaran pestisida per tangki &amp; kebutuhan pupuk lahan</p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 bg-green-100 p-1 rounded-xl">
+          <button id="tab-calc-pest" type="button" class="py-2.5 rounded-lg text-sm font-bold bg-white text-green-900 shadow-sm transition">
+            Pestisida / Obat
+          </button>
+          <button id="tab-calc-fert" type="button" class="py-2.5 rounded-lg text-sm font-bold text-green-800 transition">
+            Pupuk Lahan
+          </button>
+        </div>
+
+        <!-- Panel Pestisida -->
+        <div id="calc-pest-panel" class="bg-white rounded-2xl p-4 shadow-sm border border-green-100 space-y-4">
+          <div>
+            <label for="pest-tank-size" class="block text-sm font-bold text-gray-800 mb-1.5">Ukuran Tangki Semprot (Liter)</label>
+            <div class="flex gap-2 mb-2">
+              <button type="button" data-tank="10" class="tank-preset flex-1 py-2 rounded-lg text-xs font-bold border border-green-200 bg-green-50 text-green-900">10 L</button>
+              <button type="button" data-tank="15" class="tank-preset flex-1 py-2 rounded-lg text-xs font-bold border border-green-600 bg-green-700 text-white">15 L</button>
+              <button type="button" data-tank="20" class="tank-preset flex-1 py-2 rounded-lg text-xs font-bold border border-green-200 bg-green-50 text-green-900">20 L</button>
+            </div>
+            <input id="pest-tank-size" type="number" step="0.5" value="15" min="1" class="w-full px-3.5 py-3 rounded-xl border border-gray-300 focus:border-green-600 focus:outline-none text-base font-semibold" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="pest-dose" class="block text-sm font-bold text-gray-800 mb-1">Dosis Anjuran</label>
+              <input id="pest-dose" type="number" step="0.1" placeholder="Misal: 2" value="2" min="0" class="w-full px-3.5 py-3 rounded-xl border border-gray-300 focus:border-green-600 focus:outline-none text-base font-semibold" />
+            </div>
+            <div>
+              <label for="pest-unit" class="block text-sm font-bold text-gray-800 mb-1">Satuan</label>
+              <select id="pest-unit" class="w-full px-3 py-3 rounded-xl border border-gray-300 focus:border-green-600 focus:outline-none text-sm font-semibold bg-white">
+                <option value="ml">ml / Liter</option>
+                <option value="gram">gram / Liter</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label for="pest-qty" class="block text-sm font-bold text-gray-800 mb-1">Jumlah Tangki (atau Luas Lahan)</label>
+            <div class="grid grid-cols-2 gap-2.5">
+              <input id="pest-qty" type="number" step="0.5" value="1" min="0.1" class="w-full px-3.5 py-3 rounded-xl border border-gray-300 focus:border-green-600 focus:outline-none text-base font-semibold" />
+              <select id="pest-mode" class="w-full px-3 py-3 rounded-xl border border-gray-300 focus:border-green-600 focus:outline-none text-sm font-semibold bg-white">
+                <option value="tank">Tangki</option>
+                <option value="m2">meter² (1 m²)</option>
+                <option value="are">are (100 m²)</option>
+                <option value="bak">bak (1.000 m²)</option>
+                <option value="ha">hektar (10.000 m²)</option>
+              </select>
+            </div>
+            <p class="text-[11px] text-gray-500 mt-1" id="pest-assumption-note">
+              *Asumsi semprot standar: 1 tangki 15L ≈ 200 m² (2 are); otomatis menyesuaikan ukuran tangki.
+            </p>
+          </div>
+
+          <button id="btn-calc-pest" type="button" class="w-full py-3.5 rounded-xl bg-green-700 hover:bg-green-800 active:scale-[0.98] text-white font-bold text-sm shadow-sm transition">
+            Hitung Takaran Pestisida
+          </button>
+
+          <div id="pest-result" class="hidden bg-green-50 border-2 border-green-200 rounded-xl p-3.5 space-y-1.5 animate-fade-in"></div>
+        </div>
+
+        <!-- Panel Pupuk -->
+        <div id="calc-fert-panel" class="hidden bg-white rounded-2xl p-4 shadow-sm border border-green-100 space-y-4">
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="fert-area" class="block text-sm font-bold text-gray-800 mb-1">Luas Lahan</label>
+              <input id="fert-area" type="number" step="0.1" value="10" min="0.1" class="w-full px-3.5 py-3 rounded-xl border border-gray-300 focus:border-green-600 focus:outline-none text-base font-semibold" />
+            </div>
+            <div>
+              <label for="fert-unit" class="block text-sm font-bold text-gray-800 mb-1">Satuan Luas</label>
+              <select id="fert-unit" class="w-full px-3 py-3 rounded-xl border border-gray-300 focus:border-green-600 focus:outline-none text-sm font-semibold bg-white">
+                <option value="m2">m²</option>
+                <option value="are" selected>are (100 m²)</option>
+                <option value="bak">bak (1.000 m²)</option>
+                <option value="ha">hektar (10.000 m²)</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label for="fert-dose" class="block text-sm font-bold text-gray-800 mb-1">Dosis Pupuk per Hektar (kg/ha)</label>
+            <input id="fert-dose" type="number" step="1" value="300" min="1" class="w-full px-3.5 py-3 rounded-xl border border-gray-300 focus:border-green-600 focus:outline-none text-base font-semibold" />
+            <p class="text-[11px] text-gray-500 mt-1">*Contoh anjuran umum: Urea 200–300 kg/ha, NPK 250–350 kg/ha.</p>
+          </div>
+
+          <button id="btn-calc-fert" type="button" class="w-full py-3.5 rounded-xl bg-green-700 hover:bg-green-800 active:scale-[0.98] text-white font-bold text-sm shadow-sm transition">
+            Hitung Kebutuhan Pupuk
+          </button>
+
+          <div id="fert-result" class="hidden bg-green-50 border-2 border-green-200 rounded-xl p-3.5 space-y-2 animate-fade-in"></div>
+        </div>
+      </section>
+
+      <!-- 4. CATATAN BIAYA -->
+      <section id="view-cost" class="hidden animate-fade-in space-y-4">
+        <div>
+          <h2 class="text-lg font-extrabold text-green-900">Catatan Biaya &amp; Panen</h2>
+          <p class="text-xs text-gray-600">Pantau modal pengeluaran, hasil panen, dan estimasi laba/rugi</p>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <div class="bg-white p-3 rounded-2xl border border-red-100 shadow-sm">
+            <div class="text-[10px] font-semibold text-gray-500 uppercase">Total Modal</div>
+            <div class="text-xs sm:text-sm font-extrabold text-red-700 mt-1 break-words" id="cost-summary-out">Rp 0</div>
+          </div>
+          <div class="bg-white p-3 rounded-2xl border border-green-100 shadow-sm">
+            <div class="text-[10px] font-semibold text-gray-500 uppercase">Pendapatan</div>
+            <div class="text-xs sm:text-sm font-extrabold text-green-700 mt-1 break-words" id="cost-summary-in">Rp 0</div>
+          </div>
+          <div class="bg-white p-3 rounded-2xl border border-green-200 shadow-sm">
+            <div class="text-[10px] font-semibold text-gray-500 uppercase">Laba / Rugi</div>
+            <div class="text-xs sm:text-sm font-extrabold text-green-900 mt-1 break-words" id="cost-summary-net">Rp 0</div>
+          </div>
+        </div>
+
+        <form id="cost-form" class="bg-white rounded-2xl p-4 shadow-sm border border-green-100 space-y-3">
+          <h3 class="text-sm font-bold text-gray-800">Tambah Catatan Baru</h3>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label for="cost-crop" class="block text-xs font-semibold text-gray-700 mb-1">Komoditas</label>
+              <select id="cost-crop" class="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm font-medium bg-white">
+                <option value="Cabai">Cabai</option>
+                <option value="Kubis">Kubis</option>
+                <option value="Padi">Padi</option>
+                <option value="Jagung">Jagung</option>
+              </select>
+            </div>
+            <div>
+              <label for="cost-type" class="block text-xs font-semibold text-gray-700 mb-1">Jenis</label>
+              <select id="cost-type" class="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm font-medium bg-white">
+                <option value="Pengeluaran">Pengeluaran (Modal)</option>
+                <option value="Pendapatan">Pendapatan (Panen)</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label for="cost-category" class="block text-xs font-semibold text-gray-700 mb-1">Kategori</label>
+              <select id="cost-category" class="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm font-medium bg-white">
+                <option value="Bibit">Bibit</option>
+                <option value="Pupuk">Pupuk</option>
+                <option value="Pestisida">Pestisida</option>
+                <option value="Tenaga Kerja">Tenaga Kerja</option>
+                <option value="Panen">Panen / Penjualan</option>
+                <option value="Lainnya">Lainnya</option>
+              </select>
+            </div>
+            <div>
+              <label for="cost-amount" class="block text-xs font-semibold text-gray-700 mb-1">Nominal (Rp)</label>
+              <input id="cost-amount" type="number" min="1" placeholder="50000" required class="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm font-semibold focus:border-green-600 focus:outline-none" />
+            </div>
+          </div>
+          <div>
+            <label for="cost-note" class="block text-xs font-semibold text-gray-700 mb-1">Catatan (Opsional)</label>
+            <input id="cost-note" type="text" placeholder="Contoh: Beli NPK 1 sak" class="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm focus:border-green-600 focus:outline-none" />
+          </div>
+          <button type="submit" class="w-full py-3 rounded-xl bg-green-700 hover:bg-green-800 active:scale-[0.98] text-white font-bold text-sm shadow-sm transition">
+            + Simpan Catatan
+          </button>
+        </form>
+
+        <div class="space-y-2" id="cost-list"></div>
+      </section>
+
+      <!-- 5. KALENDER TANAM -->
+      <section id="view-calendar" class="hidden animate-fade-in space-y-4">
+        <div>
+          <h2 class="text-lg font-extrabold text-green-900">Kalender Tanam &amp; Pengingat</h2>
+          <p class="text-xs text-gray-600">Buat jadwal semprot &amp; pupuk otomatis berdasarkan tanggal tanam (HST 0)</p>
+        </div>
+
+        <form id="calendar-form" class="bg-white rounded-2xl p-4 shadow-sm border border-green-100 space-y-3">
+          <h3 class="text-sm font-bold text-gray-800">Buat Jadwal Baru (Otomatis)</h3>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label for="cal-crop" class="block text-xs font-semibold text-gray-700 mb-1">Pilih Tanaman</label>
+              <select id="cal-crop" class="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm font-medium bg-white">
+                <option value="Cabai">Cabai</option>
+                <option value="Kubis">Kubis</option>
+                <option value="Padi">Padi</option>
+                <option value="Jagung">Jagung</option>
+              </select>
+            </div>
+            <div>
+              <label for="cal-date" class="block text-xs font-semibold text-gray-700 mb-1">Tanggal Tanam (HST 0)</label>
+              <input id="cal-date" type="date" required class="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm font-medium bg-white focus:border-green-600 focus:outline-none" />
+            </div>
+          </div>
+          <button type="submit" class="w-full py-3 rounded-xl bg-green-700 hover:bg-green-800 active:scale-[0.98] text-white font-bold text-sm shadow-sm transition">
+            Buat Jadwal Semprot &amp; Pupuk
+          </button>
+        </form>
+
+        <div class="space-y-3" id="calendar-list"></div>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation Bar -->
+    <nav class="bottom-nav" aria-label="Navigasi utama">
+      <div class="max-w-xl mx-auto grid grid-cols-5 h-full">
+        <button type="button" data-nav="home" class="nav-btn active">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5.5v-6.5h-5V21H4a1 1 0 01-1-1v-9.5z" />
+          </svg>
+          <span>Beranda</span>
+        </button>
+        <button type="button" data-nav="diagnose" class="nav-btn">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-3-3v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span>Diagnosa</span>
+        </button>
+        <button type="button" data-nav="calculator" class="nav-btn">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+          </svg>
+          <span>Kalkulator</span>
+        </button>
+        <button type="button" data-nav="cost" class="nav-btn">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span>Biaya</span>
+        </button>
+        <button type="button" data-nav="calendar" class="nav-btn">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+          <span>Kalender</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- Toast Notifikasi -->
+  <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-[60] pointer-events-none opacity-0 transition-opacity duration-300 w-[90%] max-w-md">
+    <div class="bg-gray-900/95 text-white text-sm font-medium px-4 py-3 rounded-xl shadow-lg text-center">
+      <span id="toast-message"></span>
+    </div>
+  </div>
+
+  <!-- Elemen Audio Backsound (dimuat hanya saat pengguna menyalakan audio) -->
+  <audio id="bg-audio" loop preload="none" aria-hidden="true"></audio>
+
+  <script>
+    /* =========================================================================
+     * KONFIGURASI LOGO PERMANEN (HANYA PEMILIK KODE YANG BISA MENGUBAH)
+     * -------------------------------------------------------------------------
+     * Seluruh fitur unggah/ganti logo di tampilan aplikasi telah dihapus agar
+     * tidak bisa diubah oleh pengguna. Hanya pemilik repositori/file HTML ini
+     * yang dapat memasang atau mengganti logo secara permanen melalui 3 cara:
+     *
+     * 1. File Lokal (Paling Disarankan untuk GitHub Pages / Hosting):
+     *    Taruh file gambar logo (bernama "logo.png") satu folder dengan file
+     *    HTML ini. Jika nama filenya berbeda, ubah nilai di bawah sesuai nama.
+     *
+     * 2. Base64 Data URI (Jika ingin tetap 1 file HTML utuh / offline):
+     *    Isi dengan "data:image/png;base64,ISI_KODE_BASE64_LOGO_DISINI".
+     *
+     * 3. URL Gambar Publik:
+     *    Isi dengan "https://contoh-domain.com/logo.png".
+     *
+     * Catatan: Jika file "logo.png" belum tersedia atau gagal dimuat, aplikasi
+     * akan otomatis menampilkan ikon bawaan (🌱) tanpa ikon gambar rusak.
+     * ========================================================================= */
+    const PERMANENT_LOGO_SRC = "logo.png";
+
+    /* =========================================================================
+     * KONFIGURASI BACKSOUND PERMANEN (TEMA PERSAWAHAN PEDESAAN)
+     * -------------------------------------------------------------------------
+     * Taruh file audio bernama "backsound.mp3" satu folder dengan index.html
+     * (disarankan ukuran kecil 1–3 MB agar cepat dimuat & hemat kuota petani).
+     * Jika file belum tersedia, aplikasi otomatis menghasilkan suara alam
+     * sintesis lembut (angin sawah & kicau burung) agar fitur tetap berjalan.
+     * ========================================================================= */
+    const BACKSOUND_SRC = "./backsound.mp3";
+    const DEFAULT_BACKSOUND_VOLUME = 0.25; // Volume lembut (rentang 0.0 - 1.0)
+
+    // Kunci lama dihapus otomatis agar logo kustom dari versi sebelumnya tidak menimpa logo permanen
+    const LEGACY_LOGO_STORAGE_KEY = "tanicare_custom_logo_v1";
+
+    const STORAGE_KEYS = {
+      nickname: "tanicare_nickname_v2",
+      diagHistory: "tanicare_diag_history_v2",
+      costs: "tanicare_costs_v2",
+      schedules: "tanicare_schedules_v2",
+      fontSize: "tanicare_font_size_v4",
+      audioEnabled: "tanicare_audio_enabled_v1"
+    };
+
+    const FONT_SIZES = {
+      "16": "Normal (16px)",
+      "18": "Besar (18px)",
+      "21": "Ekstra Besar (21px)"
+    };
+
+    const CATEGORIES = ["Semua", "Tanaman Pangan", "Sayuran / Hortikultura"];
+    const PLANT_PARTS = ["Semua", "Daun", "Batang", "Akar/Umbi", "Buah/Bulir"];
+
+    const COMMODITIES = [
+      { id: "cabai", nama: "Cabai", sub: "Rawit & Merah Besar", kategori: "Sayuran / Hortikultura", ikon: "🌶️", aktif: true },
+      { id: "kubis", nama: "Kubis", sub: "Kubis / Kol", kategori: "Sayuran / Hortikultura", ikon: "🥬", aktif: true },
+      { id: "padi", nama: "Padi", sub: "Segera Hadir", kategori: "Tanaman Pangan", ikon: "🌾", aktif: false },
+      { id: "jagung", nama: "Jagung", sub: "Segera Hadir", kategori: "Tanaman Pangan", ikon: "🌽", aktif: false }
+    ];
+
+    /* =========================================================================
+     * KNOWLEDGE BASE REVISI #6 (SUMBER ILMIAH: BALITSA & KEMENTAN RI)
+     * ========================================================================= */
+    const KNOWLEDGE_BASE = {
+      cabai: {
+        nama: "Cabai (Rawit & Merah Besar)",
+        gejala: [
+          { id: "G01", bagian: "Buah/Bulir", nama: "Bercak cokelat, hitam, atau oranye agak cekung & berair pada buah" },
+          { id: "G02", bagian: "Buah/Bulir", nama: "Bercak membentuk lingkaran konsentris dengan bintik hitam, lalu buah mengering/mengerut" },
+          { id: "G03", bagian: "Daun", nama: "Daun bagian bawah layu & menguning, lalu menjalar ke ranting atas" },
+          { id: "G04", bagian: "Batang", nama: "Jika pangkal batang dibelah, pembuluh berwarna cokelat (kadang ada jamur putih)" },
+          { id: "G05", bagian: "Batang", nama: "Tanaman layu mendadak padahal daun masih berwarna hijau" },
+          { id: "G06", bagian: "Akar/Umbi", nama: "Potongan pangkal batang/akar dicelup air bening mengeluarkan cairan keruh seperti asap" },
+          { id: "G07", bagian: "Daun", nama: "Tulang daun pucuk memucat menjadi kuning terang, daun mengecil & melengkung ke atas" },
+          { id: "G08", bagian: "Daun", nama: "Tanaman menjadi kerdil dan produksi buah turun drastis" },
+          { id: "G09", bagian: "Daun", nama: "Bercak bulat kering cokelat seperti 'mata kodok' (pusat pucat/putih, tepi cokelat gelap)" },
+          { id: "G10", bagian: "Akar/Umbi", nama: "Leher akar/pangkal batang busuk basah hijau gelap lalu cokelat kehitaman" },
+          { id: "G11", bagian: "Daun", nama: "Bercak keperakan di bawah daun berubah cokelat tembaga, daun keriting ke atas" },
+          { id: "G12", bagian: "Daun", nama: "Daun muda menebal, kaku, melengkung ke bawah, bawah daun mengilap tembaga" },
+          { id: "G13", bagian: "Buah/Bulir", nama: "Titik bekas tusukan pada buah; jika dibelah biji hitam, daging lembek & ada belatung" }
+        ],
+        rules: [
+          {
+            nama: "Antraknosa / Patek (Colletotrichum spp.)",
+            gejala: ["G01", "G02"],
+            deskripsi: "Infeksi jamur Colletotrichum pada buah cabai yang menyebar cepat melalui percikan air saat kelembaban tinggi/musim hujan.",
+            solusi: "Petik dan musnahkan buah terserang (jangan dibuang di sekitar bedengan). Gunakan benih sehat, atur jarak tanam, dan semprot fungisida berbahan aktif mankozeb, klorotalonil, atau azoksistrobin secara bergantian."
+          },
+          {
+            nama: "Layu Fusarium (Fusarium oxysporum)",
+            gejala: ["G03", "G04"],
+            deskripsi: "Jamur tular tanah yang menyerang jaringan pembuluh akar dan batang sehingga suplai air terhambat.",
+            solusi: "Cabut dan musnahkan tanaman sakit. Aplikasikan agens hayati Trichoderma spp. / Gliocladium spp. bersama pupuk dasar, perbaiki drainase, dan rotasi tanaman dengan non-Solanaceae."
+          },
+          {
+            nama: "Layu Bakteri (Ralstonia solanacearum)",
+            gejala: ["G05", "G06"],
+            deskripsi: "Infeksi bakteri pembuluh yang menyebabkan tanaman layu cepat meski daun masih tampak hijau.",
+            solusi: "Cabut tanaman sakit beserta tanah sekitarnya, taburi lubang bekas tanam dengan kapur dolomit. Gunakan Trichoderma spp., jaga kebersihan alat potong, dan gunakan bakterisida sesuai anjuran."
+          },
+          {
+            nama: "Virus Kuning / Bule (Gemini Virus)",
+            gejala: ["G07", "G08"],
+            deskripsi: "Infeksi virus yang ditularkan kutu kebul (Bemisia tabaci). Pestisida kimia tidak bisa menyembuhkan tanaman yang sudah terinfeksi.",
+            solusi: "Gunakan varietas tahan virus dan pasang screen halus saat pembibitan. Kendalikan kutu kebul menggunakan yellow trap, predator alami, Beauveria bassiana, atau insektisida secara bijaksana."
+          },
+          {
+            nama: "Bercak Daun Cercospora (Cercospora capsici)",
+            gejala: ["G09"],
+            deskripsi: "Penyakit jamur daun yang menimbulkan bercak khas 'mata kodok' sehingga daun cepat menguning dan rontok.",
+            solusi: "Lakukan sanitasi dengan membakar sisa daun sakit, perbaiki drainase dan jarak tanam, serta semprot fungisida berbahan aktif mankozeb atau difenokonazol bila serangan meningkat."
+          },
+          {
+            nama: "Busuk Phytophthora (Phytophthora capsici)",
+            gejala: ["G10", "G05"],
+            deskripsi: "Busuk leher akar dan pangkal batang yang berkembang cepat pada tanah terlalu lembab atau tergenang air.",
+            solusi: "Buat bedengan tinggi dengan drainase lancar, kurangi pupuk Nitrogen (N) berlebih di musim hujan, dan lakukan rotasi tanaman."
+          },
+          {
+            nama: "Hama Thrips (Thrips sp.)",
+            gejala: ["G11"],
+            deskripsi: "Hama penghisap cairan daun muda yang menyebabkan keriting dan perubahan warna keperakan.",
+            solusi: "Pasang mulsa plastik perak dan yellow/blue trap, bersihkan gulma inang, serta gunakan insektisida sesuai dosis anjuran."
+          },
+          {
+            nama: "Hama Tungau",
+            gejala: ["G12"],
+            deskripsi: "Hama mikroskopis yang membuat daun muda kaku, menebal, dan melengkung ke bawah.",
+            solusi: "Pangkas pucuk terserang berat dan semprot akarisida / abamektin bila populasi melebihi ambang kendali."
+          },
+          {
+            nama: "Lalat Buah (Bactrocera spp.)",
+            gejala: ["G13"],
+            deskripsi: "Lalat menyuntikkan telur ke dalam buah cabai sehingga larva memakan daging buah hingga busuk.",
+            solusi: "Kumpulkan dan musnahkan buah busuk, serta pasang perangkap atraktan metil eugenol di sekitar lahan."
+          }
+        ]
+      },
+      kubis: {
+        nama: "Kubis",
+        gejala: [
+          { id: "G01", bagian: "Akar/Umbi", nama: "Akar membengkak membesar tidak beraturan seperti gada/benjolan" },
+          { id: "G02", bagian: "Daun", nama: "Tanaman layu di siang hari terik lalu segar kembali di pagi/sore hari" },
+          { id: "G03", bagian: "Daun", nama: "Tepi daun menguning membentuk huruf 'V' mengarah ke tulang daun tengah" },
+          { id: "G04", bagian: "Daun", nama: "Tulang daun menghitam dan daun mengering seperti terbakar" },
+          { id: "G05", bagian: "Batang", nama: "Krop dan pangkal daun membusuk basah, lunak, berlendir, serta berbau menyengat" },
+          { id: "G06", bagian: "Daun", nama: "Bercak bulat cokelat gelap/hitam dengan lingkaran konsentris di daun tua" },
+          { id: "G07", bagian: "Daun", nama: "Bercak kuning pucat di atas daun, ada lapisan jamur putih keabu-abuan di bawah daun" },
+          { id: "G08", bagian: "Daun", nama: "Daun berlubang-lubang hanya tersisa tulang daun atau selaput putih" },
+          { id: "G09", bagian: "Buah/Bulir", nama: "Krop kubis rusak digerek ulat hijau kecil yang menggantung benang" }
+        ],
+        rules: [
+          {
+            nama: "Akar Gada (Plasmodiophora brassicae)",
+            gejala: ["G01", "G02"],
+            deskripsi: "Penyakit tular tanah yang merusak perakaran sehingga penyerapan air dan hara terganggu.",
+            solusi: "Berikan kapur dolomit untuk menaikkan pH tanah (>6,5), perbaiki drainase, gunakan bibit sehat, dan rotasi tanaman dengan non-Brassicaceae (bukan sawi/brokoli)."
+          },
+          {
+            nama: "Busuk Hitam (Xanthomonas campestris)",
+            gejala: ["G03", "G04"],
+            deskripsi: "Penyakit bakteri pembuluh yang ditandai pola kuning huruf 'V' pada tepi daun dan pembuluh menghitam.",
+            solusi: "Gunakan benih sehat/bebas patogen, cabut dan musnahkan tanaman sakit, jaga kebersihan alat tanam, dan rotasi tanaman minimal 2 tahun."
+          },
+          {
+            nama: "Busuk Lunak Bakteri (Erwinia / Pectobacterium)",
+            gejala: ["G05"],
+            deskripsi: "Infeksi bakteri pembusuk krop yang sering masuk melalui luka gigitan ulat atau saat curah hujan tinggi.",
+            solusi: "Kendalikan hama ulat agar tidak melukai krop, hindari pupuk Nitrogen (N) berlebih, atur jarak tanam lega, dan segera cabut tanaman busuk."
+          },
+          {
+            nama: "Bercak Daun Hitam (Alternaria brassicicola)",
+            gejala: ["G06"],
+            deskripsi: "Infeksi jamur yang membentuk bercak bulat hitam bercincin konsentris pada daun tua.",
+            solusi: "Lakukan sanitasi sisa tanaman sakit di lahan, atur jarak tanam, dan semprot fungisida berbahan aktif mankozeb atau klorotalonil secara bergantian."
+          },
+          {
+            nama: "Embun Tepung / Downy Mildew",
+            gejala: ["G07"],
+            deskripsi: "Jamur Hyaloperonospora yang muncul sebagai lapisan tepung putih keabu-abuan di bawah daun saat lembab.",
+            solusi: "Kurangi kelembaban lahan, hindari penyiraman dari atas daun pada sore hari, dan aplikasikan fungisida sesuai anjuran."
+          },
+          {
+            nama: "Ulat Tritip / DBM (Plutella xylostella)",
+            gejala: ["G08", "G09"],
+            deskripsi: "Hama utama kubis berupa ulat hijau kecil yang melubangi daun dan merusak krop.",
+            solusi: "Gunakan perangkap feromon, manfaatkan musuh alami, atau semprot insektisida nabati / berbahan aktif Bacillus thuringiensis (Bt) maupun emamektin benzoat secara bergantian."
+          }
+        ]
+      }
+    };
+
+    const SCHEDULE_TEMPLATES = {
+      Cabai: [
+        { hst: 7, tipe: "Pemupukan", tugas: "Kocor pupuk starter & kalsium" },
+        { hst: 14, tipe: "Semprot", tugas: "Cegah thrips/kutu kebul & pasang yellow trap" },
+        { hst: 21, tipe: "Pemupukan", tugas: "Kocor susulan NPK seimbang" },
+        { hst: 35, tipe: "Semprot", tugas: "Pencegahan patek/antraknosa & hama penghisap" },
+        { hst: 50, tipe: "Pemupukan", tugas: "Pupuk fase generatif (fokus P & K tinggi)" }
+      ],
+      Kubis: [
+        { hst: 7, tipe: "Pemupukan", tugas: "Kocor pupuk awal & cek kelayuan bibit" },
+        { hst: 14, tipe: "Semprot", tugas: "Semprot pencegahan ulat tritip (Plutella)" },
+        { hst: 21, tipe: "Pemupukan", tugas: "Pupuk susulan I (NPK) + penyiangan gulma" },
+        { hst: 35, tipe: "Semprot", tugas: "Semprot ulang pencegahan ulat krop & busuk lunak" },
+        { hst: 45, tipe: "Pemupukan", tugas: "Pupuk susulan II (fokus Kalium untuk padatkan krop)" }
+      ],
+      Padi: [
+        { hst: 7, tipe: "Pemupukan", tugas: "Pupuk susulan I (Urea + NPK sesuai dosis)" },
+        { hst: 14, tipe: "Semprot", tugas: "Pantau & semprot pencegahan hama daun/penggerek" },
+        { hst: 25, tipe: "Pemupukan", tugas: "Pupuk susulan II (Urea + NPK)" },
+        { hst: 35, tipe: "Semprot", tugas: "Pencegahan wereng & penyakit blas daun" },
+        { hst: 50, tipe: "Semprot", tugas: "Perlindungan malai (pencegahan blas leher & beluk)" }
+      ],
+      Jagung: [
+        { hst: 7, tipe: "Pemupukan", tugas: "Pupuk dasar/susulan awal dekat lubang tanam" },
+        { hst: 14, tipe: "Semprot", tugas: "Cek pucuk dari serangan ulat grayak (FAW)" },
+        { hst: 25, tipe: "Pemupukan", tugas: "Pupuk susulan I + pembumbunan batang" },
+        { hst: 40, tipe: "Pemupukan", tugas: "Pupuk susulan II menjelang berbunga" },
+        { hst: 50, tipe: "Semprot", tugas: "Pantau & lindungi tongkol muda dari ulat" }
+      ]
+    };
+
+    const AREA_TO_M2 = {
+      m2: 1,
+      are: 100,
+      bak: 1000,
+      ha: 10000
+    };
+
+    let currentHomeCategory = "Semua";
+    let currentDiagCrop = "cabai";
+    let currentPartFilter = "Semua";
+    let selectedSymptoms = new Set();
+    let isDiagHistoryOpen = false;
+    let hasCurrentResult = false;
+    let toastTimer = null;
+    let clockTimer = null;
+
+    /* =========================================================================
+     * UTILITAS UMUM & PENYIMPANAN AMAN
+     * ========================================================================= */
+    /**
+     * Membersihkan teks sebelum dirender ke HTML untuk mencegah XSS.
+     */
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    /**
+     * Mengembalikan tanggal lokal hari ini dalam format YYYY-MM-DD.
+     */
+    function getTodayLocalISO() {
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = String(now.getMonth() + 1).padStart(2, "0");
+      const day = String(now.getDate()).padStart(2, "0");
+      return `${year}-${month}-${day}`;
+    }
+
+    /**
+     * Pembacaan string localStorage aman dari error mode privat/batasan browser.
+     */
+    function safeGetRawStorage(key) {
+      try {
+        return localStorage.getItem(key);
+      } catch {
+        return null;
+      }
+    }
+
+    /**
+     * Penulisan string localStorage aman dari error kuota/mode privat.
+     */
+    function safeSetRawStorage(key, val) {
+      try {
+        localStorage.setItem(key, val);
+      } catch {}
+    }
+
+    /**
+     * Penghapusan kunci localStorage secara aman.
+     */
+    function safeRemoveStorage(key) {
+      try {
+        localStorage.removeItem(key);
+      } catch {}
+    }
+
+    function getStorage(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    function setStorage(key, val) {
+      try {
+        localStorage.setItem(key, JSON.stringify(val));
+      } catch {}
+    }
+
+    function formatRupiah(num) {
+      const val = Number(num) || 0;
+      const prefix = val < 0 ? "-Rp " : "Rp ";
+      return prefix + Math.abs(val).toLocaleString("id-ID");
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      const msgEl = document.getElementById("toast-message");
+      if (!toast || !msgEl) return;
+      msgEl.textContent = msg;
+      toast.classList.remove("opacity-0");
+      toast.classList.add("opacity-100");
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove("opacity-100");
+        toast.classList.add("opacity-0");
+      }, 2500);
+    }
+
+    /* =========================================================================
+     * LOGO PERMANEN (READ-ONLY — TIDAK ADA AKSES UBAH DARI ANTARMUKA)
+     * ========================================================================= */
+    /**
+     * Memperbarui favicon tab browser jika logo permanen berhasil dimuat.
+     */
+    function updateFavicon(logoSrc) {
+      const existing = document.getElementById("app-favicon");
+      if (!logoSrc) {
+        if (existing) existing.remove();
+        return;
+      }
+      const link = existing || document.createElement("link");
+      link.id = "app-favicon";
+      link.rel = "icon";
+      link.href = logoSrc;
+      if (!existing) document.head.appendChild(link);
+    }
+
+    /**
+     * Menampilkan ikon emoji bawaan (🌱) apabila logo permanen belum diisi atau gagal dimuat.
+     */
+    function showLogoEmojiFallback() {
+      const box = document.getElementById("onboarding-logo-box");
+      const onbImg = document.getElementById("onboarding-logo-img");
+      const onbEmoji = document.getElementById("onboarding-logo-emoji");
+      const hdrImg = document.getElementById("header-logo-img");
+      const hdrEmoji = document.getElementById("header-logo-emoji");
+
+      if (onbImg) {
+        onbImg.classList.add("hidden");
+        onbImg.removeAttribute("src");
+      }
+      if (onbEmoji) onbEmoji.classList.remove("hidden");
+      if (box) {
+        box.classList.remove("bg-white", "border-2", "border-green-200");
+        box.classList.add("bg-green-100");
+      }
+
+      if (hdrImg) {
+        hdrImg.classList.add("hidden");
+        hdrImg.removeAttribute("src");
+      }
+      if (hdrEmoji) hdrEmoji.classList.remove("hidden");
+      updateFavicon("");
+    }
+
+    /**
+     * Memuat logo permanen dari konstanta PERMANENT_LOGO_SRC.
+     * Menggunakan preloader Image agar tidak muncul kedipan ikon gambar rusak
+     * ketika file logo belum diletakkan di folder yang sama.
+     */
+    function renderPermanentLogo() {
+      try {
+        // Hapus sisa logo kustom pengguna dari versi aplikasi sebelumnya (jika ada)
+        safeRemoveStorage(LEGACY_LOGO_STORAGE_KEY);
+
+        const activeLogoSrc = typeof PERMANENT_LOGO_SRC === "string"
+          ? PERMANENT_LOGO_SRC.trim()
+          : "";
+
+        if (!activeLogoSrc) {
+          showLogoEmojiFallback();
+          return;
+        }
+
+        const box = document.getElementById("onboarding-logo-box");
+        const onbImg = document.getElementById("onboarding-logo-img");
+        const onbEmoji = document.getElementById("onboarding-logo-emoji");
+        const hdrImg = document.getElementById("header-logo-img");
+        const hdrEmoji = document.getElementById("header-logo-emoji");
+
+        // Mulai dengan tampilan fallback yang bersih sampai gambar terkonfirmasi valid
+        showLogoEmojiFallback();
+
+        const probe = new Image();
+        probe.onload = () => {
+          if (onbImg && onbEmoji && box) {
+            onbImg.src = activeLogoSrc;
+            onbImg.classList.remove("hidden");
+            onbEmoji.classList.add("hidden");
+            box.classList.remove("bg-green-100");
+            box.classList.add("bg-white", "border-2", "border-green-200");
+          }
+
+          if (hdrImg && hdrEmoji) {
+            hdrImg.src = activeLogoSrc;
+            hdrImg.classList.remove("hidden");
+            hdrEmoji.classList.add("hidden");
+          }
+
+          updateFavicon(activeLogoSrc);
+        };
+        probe.onerror = () => {
+          showLogoEmojiFallback();
+        };
+        probe.src = activeLogoSrc;
+      } catch {
+        showLogoEmojiFallback();
+      }
+    }
+
+    /* =========================================================================
+     * WAKTU & CUACA
+     * ========================================================================= */
+    function updateLiveDateTime() {
+      const el = document.getElementById("live-datetime");
+      if (!el) return;
+      const now = new Date();
+      const tanggal = now.toLocaleDateString("id-ID", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric"
+      });
+      const jam = String(now.getHours()).padStart(2, "0");
+      const menit = String(now.getMinutes()).padStart(2, "0");
+      const detik = String(now.getSeconds()).padStart(2, "0");
+      el.textContent = `${tanggal} • ${jam}:${menit}:${detik}`;
+    }
+
+    async function fetchLiveTemperature() {
+      const tempEl = document.getElementById("live-temperature");
+      if (!tempEl) return;
+      const defaultLat = -8.0955;
+      const defaultLon = 112.1609;
+
+      const loadWeather = async (lat, lon) => {
+        try {
+          if (!navigator.onLine) {
+            tempEl.textContent = "Offline";
+            return;
+          }
+          const res = await fetch(
+            `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true`
+          );
+          if (!res.ok) throw new Error("Weather fetch failed");
+          const data = await res.json();
+          if (data && data.current_weather && typeof data.current_weather.temperature === "number") {
+            tempEl.textContent = `${Math.round(data.current_weather.temperature)}°C`;
+          } else {
+            tempEl.textContent = "--°C";
+          }
+        } catch {
+          tempEl.textContent = navigator.onLine ? "--°C" : "Offline";
+        }
+      };
+
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          (pos) => loadWeather(pos.coords.latitude, pos.coords.longitude),
+          () => loadWeather(defaultLat, defaultLon),
+          { timeout: 5000 }
+        );
+      } else {
+        loadWeather(defaultLat, defaultLon);
+      }
+    }
+
+    /* =========================================================================
+     * UKURAN HURUF & NAVIGASI
+     * ========================================================================= */
+    function applyFontSize(sizePx, showNotif = false) {
+      const validSize = FONT_SIZES[sizePx] ? String(sizePx) : "18";
+      document.documentElement.style.setProperty("--base-font-size", `${validSize}px`);
+      safeSetRawStorage(STORAGE_KEYS.fontSize, validSize);
+      document.querySelectorAll(".font-ctrl-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.font === validSize);
+      });
+      if (showNotif) showToast(`Ukuran huruf: ${FONT_SIZES[validSize]}`);
+    }
+
+    function switchView(viewName) {
+      ["home", "diagnose", "calculator", "cost", "calendar"].forEach((v) => {
+        const el = document.getElementById(`view-${v}`);
+        if (el) el.classList.toggle("hidden", v !== viewName);
+      });
+      document.querySelectorAll(".nav-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.nav === viewName);
+      });
+      if (viewName === "home") updateHomeStats();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    /* =========================================================================
+     * INISIALISASI APLIKASI
+     * ========================================================================= */
+    function initApp() {
+      applyFontSize(safeGetRawStorage(STORAGE_KEYS.fontSize) || "18", false);
+      renderPermanentLogo();
+
+      const nickname = safeGetRawStorage(STORAGE_KEYS.nickname);
+      const onboarding = document.getElementById("onboarding-screen");
+      const mainApp = document.getElementById("main-app");
+      const greetingEl = document.getElementById("home-greeting");
+
+      if (nickname && nickname.trim()) {
+        if (onboarding) onboarding.classList.add("hidden");
+        if (mainApp) mainApp.classList.remove("hidden");
+        if (greetingEl) greetingEl.textContent = `Halo, ${nickname.trim()}!`;
+      } else {
+        if (onboarding) onboarding.classList.remove("hidden");
+        if (mainApp) mainApp.classList.add("hidden");
+      }
+
+      const calDateInput = document.getElementById("cal-date");
+      if (calDateInput && !calDateInput.value) {
+        calDateInput.value = getTodayLocalISO();
+      }
+
+      updateLiveDateTime();
+      if (clockTimer) clearInterval(clockTimer);
+      clockTimer = setInterval(updateLiveDateTime, 1000);
+      fetchLiveTemperature();
+
+      syncTankPresetHighlight();
+      renderHomeCategories();
+      renderHomeCommodities();
+      renderDiagCommodityTabs();
+      renderPartFilters();
+      renderSymptoms();
+      updateHomeStats();
+      renderDiagHistory();
+      setDiagHistoryView(false, false);
+      renderCosts();
+      renderSchedules();
+      setupBacksound();
+    }
+
+    document.getElementById("onboarding-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const input = document.getElementById("nickname-input").value.trim();
+      if (!input) return;
+      safeSetRawStorage(STORAGE_KEYS.nickname, input);
+      // Nyalakan backsound otomatis pada kunjungan pertama saat pengguna menekan Masuk
+      if (getStoredAudioPreference() === null) {
+        safeSetRawStorage(STORAGE_KEYS.audioEnabled, "1");
+      }
+      initApp();
+      switchView("home");
+      if (isAudioEnabled) {
+        startBacksound(false);
+      }
+      showToast(`Selamat datang, ${input}!`);
+    });
+
+    document.getElementById("btn-change-name").addEventListener("click", () => {
+      document.getElementById("nickname-input").value = safeGetRawStorage(STORAGE_KEYS.nickname) || "";
+      document.getElementById("onboarding-screen").classList.remove("hidden");
+      document.getElementById("main-app").classList.add("hidden");
+    });
+
+    document.querySelectorAll(".nav-btn").forEach((btn) => {
+      btn.addEventListener("click", () => switchView(btn.dataset.nav));
+    });
+
+    document.querySelectorAll(".font-ctrl-btn").forEach((btn) => {
+      btn.addEventListener("click", () => applyFontSize(btn.dataset.font, true));
+    });
+
+    /* =========================================================================
+     * 1. BERANDA
+     * ========================================================================= */
+    function updateHomeStats() {
+      const costs = getStorage(STORAGE_KEYS.costs, []);
+      const totalModal = (Array.isArray(costs) ? costs : [])
+        .filter((c) => c && c.tipe === "Pengeluaran")
+        .reduce((sum, c) => sum + Number(c.nominal || 0), 0);
+
+      const schedules = getStorage(STORAGE_KEYS.schedules, []);
+      let pendingTasks = 0;
+      (Array.isArray(schedules) ? schedules : []).forEach((s) => {
+        if (s && Array.isArray(s.tasks)) {
+          pendingTasks += s.tasks.filter((t) => t && !t.done).length;
+        }
+      });
+
+      const activeCropsEl = document.getElementById("stat-active-crops");
+      const totalCostEl = document.getElementById("stat-total-cost");
+      const remindersEl = document.getElementById("stat-reminders");
+
+      if (activeCropsEl) activeCropsEl.textContent = COMMODITIES.filter((c) => c.aktif).length;
+      if (totalCostEl) totalCostEl.textContent = formatRupiah(totalModal);
+      if (remindersEl) remindersEl.textContent = pendingTasks;
+    }
+
+    function renderHomeCategories() {
+      const el = document.getElementById("home-category-tabs");
+      if (!el) return;
+      el.innerHTML = "";
+      CATEGORIES.forEach((cat) => {
+        const active = cat === currentHomeCategory;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = cat;
+        btn.className = active
+          ? "whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-bold bg-green-800 text-white shadow-sm"
+          : "whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-green-900 border border-green-200";
+        btn.addEventListener("click", () => {
+          currentHomeCategory = cat;
+          renderHomeCategories();
+          renderHomeCommodities();
+        });
+        el.appendChild(btn);
+      });
+    }
+
+    function renderHomeCommodities() {
+      const grid = document.getElementById("home-commodity-grid");
+      if (!grid) return;
+      grid.innerHTML = "";
+      const list = currentHomeCategory === "Semua"
+        ? COMMODITIES
+        : COMMODITIES.filter((c) => c.kategori === currentHomeCategory);
+
+      list.forEach((item) => {
+        const card = document.createElement("button");
+        card.type = "button";
+        if (item.aktif) {
+          const ruleCount = KNOWLEDGE_BASE[item.id].rules.length;
+          card.className = "text-left bg-white rounded-2xl p-3.5 shadow-sm border border-green-200 hover:border-green-500 active:scale-[0.98] transition";
+          card.innerHTML = `
+            <div class="flex items-start justify-between">
+              <span class="text-3xl leading-none">${item.ikon}</span>
+              <span class="text-[10px] font-bold bg-green-100 text-green-800 px-2 py-0.5 rounded-full">Siap</span>
+            </div>
+            <div class="mt-2.5">
+              <div class="text-sm font-bold text-gray-900">${escapeHtml(item.nama)}</div>
+              <div class="text-[11px] text-gray-500 mt-0.5">${escapeHtml(item.sub)} • ${ruleCount} diagnosa</div>
+            </div>
+          `;
+          card.addEventListener("click", () => {
+            currentDiagCrop = item.id;
+            selectedSymptoms.clear();
+            currentPartFilter = "Semua";
+            hasCurrentResult = false;
+            document.getElementById("result-panel").classList.add("hidden");
+            setDiagHistoryView(false, false);
+            renderDiagCommodityTabs();
+            renderPartFilters();
+            renderSymptoms();
+            switchView("diagnose");
+          });
+        } else {
+          card.className = "text-left bg-gray-50 rounded-2xl p-3.5 border border-dashed border-gray-300 opacity-80 active:scale-[0.98] transition";
+          card.innerHTML = `
+            <div class="flex items-start justify-between">
+              <span class="text-3xl leading-none grayscale opacity-75">${item.ikon}</span>
+              <span class="text-[10px] font-bold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full">Segera Hadir</span>
+            </div>
+            <div class="mt-2.5">
+              <div class="text-sm font-bold text-gray-700">${escapeHtml(item.nama)}</div>
+              <div class="text-[11px] text-gray-500 mt-0.5">Dalam pengembangan</div>
+            </div>
+          `;
+          card.addEventListener("click", () => {
+            showToast(`Diagnosa untuk ${item.nama} segera hadir pada pembaruan berikutnya.`);
+          });
+        }
+        grid.appendChild(card);
+      });
+    }
+
+    /* =========================================================================
+     * 2. SISTEM PAKAR (FORWARD CHAINING)
+     * ========================================================================= */
+    function updateHistoryButtonUI() {
+      const btn = document.getElementById("btn-toggle-history");
+      if (!btn) return;
+      const hist = getStorage(STORAGE_KEYS.diagHistory, []);
+      const count = Array.isArray(hist) ? hist.length : 0;
+      if (isDiagHistoryOpen) {
+        btn.className = "shrink-0 text-xs font-bold text-white bg-green-800 hover:bg-green-900 px-3.5 py-1.5 rounded-full shadow-sm transition";
+        btn.textContent = "← Kembali";
+      } else {
+        btn.className = "shrink-0 text-xs font-bold text-green-800 bg-green-100 hover:bg-green-200 px-3 py-1.5 rounded-full transition";
+        btn.innerHTML = `Riwayat (<span id="diag-history-count">${count}</span>)`;
+      }
+    }
+
+    function setDiagHistoryView(show, shouldScroll = true) {
+      isDiagHistoryOpen = Boolean(show);
+      const titleEl = document.getElementById("diag-title");
+      const subtitleEl = document.getElementById("diag-subtitle");
+      const cropTabsEl = document.getElementById("diag-commodity-tabs");
+      const workspaceEl = document.getElementById("diag-workspace");
+      const resultEl = document.getElementById("result-panel");
+      const historyEl = document.getElementById("diag-history-panel");
+
+      if (isDiagHistoryOpen) {
+        if (titleEl) titleEl.textContent = "Riwayat Diagnosa";
+        if (subtitleEl) subtitleEl.textContent = "Daftar hasil pengecekan yang tersimpan di HP";
+        if (cropTabsEl) cropTabsEl.classList.add("hidden");
+        if (workspaceEl) workspaceEl.classList.add("hidden");
+        if (resultEl) resultEl.classList.add("hidden");
+        if (historyEl) historyEl.classList.remove("hidden");
+        renderDiagHistory();
+      } else {
+        if (titleEl) titleEl.textContent = "Sistem Pakar Tanaman";
+        if (subtitleEl) subtitleEl.textContent = "Pilih tanaman lalu centang gejala yang terlihat";
+        if (cropTabsEl) cropTabsEl.classList.remove("hidden");
+        if (workspaceEl) workspaceEl.classList.remove("hidden");
+        if (resultEl) resultEl.classList.toggle("hidden", !hasCurrentResult);
+        if (historyEl) historyEl.classList.add("hidden");
+      }
+
+      updateHistoryButtonUI();
+      if (shouldScroll) {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    }
+
+    function renderDiagCommodityTabs() {
+      const el = document.getElementById("diag-commodity-tabs");
+      if (!el) return;
+      el.innerHTML = "";
+      COMMODITIES.forEach((c) => {
+        const active = c.id === currentDiagCrop;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        if (c.aktif) {
+          btn.className = active
+            ? "whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-bold bg-green-700 text-white shadow-sm flex items-center gap-1"
+            : "whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-gray-700 border border-green-200 flex items-center gap-1";
+          btn.innerHTML = `<span>${c.ikon}</span> ${escapeHtml(c.nama)}`;
+          btn.addEventListener("click", () => {
+            currentDiagCrop = c.id;
+            selectedSymptoms.clear();
+            currentPartFilter = "Semua";
+            hasCurrentResult = false;
+            document.getElementById("result-panel").classList.add("hidden");
+            renderDiagCommodityTabs();
+            renderPartFilters();
+            renderSymptoms();
+          });
+        } else {
+          btn.className = "whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-semibold bg-gray-100 text-gray-500 border border-dashed border-gray-300 flex items-center gap-1 opacity-80";
+          btn.innerHTML = `<span>${c.ikon}</span> ${escapeHtml(c.nama)} <span class="text-[10px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded-full ml-1">Segera Hadir</span>`;
+          btn.addEventListener("click", () => {
+            showToast(`Diagnosa ${c.nama} segera hadir pada pembaruan berikutnya.`);
+          });
+        }
+        el.appendChild(btn);
+      });
+      const labelEl = document.getElementById("diag-active-crop-label");
+      if (labelEl) labelEl.textContent = `Gejala ${KNOWLEDGE_BASE[currentDiagCrop].nama}`;
+    }
+
+    function renderPartFilters() {
+      const el = document.getElementById("part-filter-tabs");
+      if (!el) return;
+      el.innerHTML = "";
+      PLANT_PARTS.forEach((part) => {
+        const active = part === currentPartFilter;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = part;
+        btn.className = active
+          ? "whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-bold bg-green-100 text-green-900 border border-green-300"
+          : "whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium bg-gray-50 text-gray-600 border border-gray-200";
+        btn.addEventListener("click", () => {
+          currentPartFilter = part;
+          renderPartFilters();
+          renderSymptoms();
+        });
+        el.appendChild(btn);
+      });
+    }
+
+    function renderSymptoms() {
+      const listEl = document.getElementById("symptom-list");
+      if (!listEl) return;
+      const savedScrollTop = listEl.scrollTop;
+      listEl.innerHTML = "";
+      const kb = KNOWLEDGE_BASE[currentDiagCrop];
+      const filtered = currentPartFilter === "Semua"
+        ? kb.gejala
+        : kb.gejala.filter((g) => g.bagian === currentPartFilter);
+
+      const badge = document.getElementById("selected-count-badge");
+      if (badge) badge.textContent = `${selectedSymptoms.size} dipilih`;
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<p class="text-xs text-center text-gray-500 py-6">Tidak ada gejala khusus pada bagian <strong>${escapeHtml(currentPartFilter)}</strong>.</p>`;
+        return;
+      }
+
+      filtered.forEach((g) => {
+        const checked = selectedSymptoms.has(g.id);
+        const label = document.createElement("label");
+        label.className = `flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition ${
+          checked ? "bg-green-50 border-green-500" : "bg-white border-gray-200"
+        }`;
+        label.innerHTML = `
+          <input type="checkbox" class="custom-checkbox mt-0.5" ${checked ? "checked" : ""} />
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-1.5 mb-0.5">
+              <span class="text-[10px] font-bold bg-green-800 text-white px-1.5 py-0.5 rounded">${escapeHtml(g.id)}</span>
+              <span class="text-[10px] font-semibold bg-green-100 text-green-800 px-1.5 py-0.5 rounded">${escapeHtml(g.bagian)}</span>
+            </div>
+            <span class="text-sm text-gray-800 leading-snug block">${escapeHtml(g.nama)}</span>
+          </div>
+        `;
+        const cb = label.querySelector("input");
+        cb.addEventListener("change", () => {
+          if (cb.checked) selectedSymptoms.add(g.id);
+          else selectedSymptoms.delete(g.id);
+          renderSymptoms();
+        });
+        listEl.appendChild(label);
+      });
+      listEl.scrollTop = savedScrollTop;
+    }
+
+    document.getElementById("btn-reset-diag").addEventListener("click", () => {
+      selectedSymptoms.clear();
+      hasCurrentResult = false;
+      document.getElementById("result-panel").classList.add("hidden");
+      renderSymptoms();
+    });
+
+    document.getElementById("btn-run-diag").addEventListener("click", () => {
+      const selectedArr = Array.from(selectedSymptoms);
+      if (selectedArr.length === 0) {
+        showToast("Pilih minimal satu gejala terlebih dahulu.");
+        return;
+      }
+
+      const kb = KNOWLEDGE_BASE[currentDiagCrop];
+      const matches = kb.rules
+        .map((rule) => {
+          const cocok = rule.gejala.filter((g) => selectedArr.includes(g));
+          return {
+            ...rule,
+            cocokCount: cocok.length,
+            persentase: Math.round((cocok.length / rule.gejala.length) * 100)
+          };
+        })
+        .filter((r) => r.cocokCount > 0)
+        .sort((a, b) => b.persentase - a.persentase || b.cocokCount - a.cocokCount);
+
+      const panel = document.getElementById("result-panel");
+      const content = document.getElementById("result-content");
+      hasCurrentResult = true;
+      panel.classList.remove("hidden");
+
+      if (matches.length === 0) {
+        content.innerHTML = `<p class="text-sm text-gray-600">Kombinasi gejala belum cocok dengan aturan.</p>`;
+        return;
+      }
+
+      const top = matches[0];
+      content.innerHTML = `
+        <span class="text-xs font-bold bg-green-100 text-green-900 px-2.5 py-1 rounded-full">
+          Kecocokan ${top.persentase}% (${top.cocokCount}/${top.gejala.length} gejala)
+        </span>
+        <h4 class="text-xl font-extrabold text-gray-900 mt-1.5">${escapeHtml(top.nama)}</h4>
+        <div class="w-full h-3 bg-gray-100 rounded-full overflow-hidden my-2.5">
+          <div class="h-full bg-green-600 rounded-full" style="width:${top.persentase}%"></div>
+        </div>
+        <div class="space-y-2.5 text-sm leading-relaxed">
+          <div class="bg-green-50 rounded-xl p-3 border border-green-100">
+            <strong class="text-green-900 block mb-0.5">Keterangan:</strong>
+            <p class="text-gray-700">${escapeHtml(top.deskripsi)}</p>
+          </div>
+          <div class="bg-amber-50 rounded-xl p-3 border border-amber-100">
+            <strong class="text-amber-900 block mb-0.5">Solusi Pengendalian:</strong>
+            <p class="text-gray-700">${escapeHtml(top.solusi)}</p>
+          </div>
+        </div>
+        ${
+          matches.length > 1
+            ? `
+          <div class="mt-3 pt-3 border-t border-gray-100">
+            <div class="text-xs font-bold text-gray-600 mb-1.5">Kemungkinan Lain:</div>
+            ${matches
+              .slice(1, 3)
+              .map(
+                (m) => `
+              <div class="flex justify-between gap-2 text-xs bg-gray-50 px-3 py-2 rounded-lg mb-1">
+                <span>${escapeHtml(m.nama)}</span>
+                <strong class="text-green-800 shrink-0">${m.persentase}%</strong>
+              </div>`
+              )
+              .join("")}
+          </div>`
+            : ""
+        }
+      `;
+
+      const rawHist = getStorage(STORAGE_KEYS.diagHistory, []);
+      const hist = Array.isArray(rawHist) ? rawHist : [];
+      hist.unshift({
+        id: Date.now(),
+        tanggal: new Date().toLocaleString("id-ID", {
+          day: "2-digit",
+          month: "short",
+          year: "numeric",
+          hour: "2-digit",
+          minute: "2-digit"
+        }),
+        komoditas: kb.nama,
+        penyakit: top.nama,
+        persentase: top.persentase,
+        gejala: selectedArr.join(", "),
+        solusi: top.solusi
+      });
+      setStorage(STORAGE_KEYS.diagHistory, hist.slice(0, 50));
+      renderDiagHistory();
+      panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    });
+
+    function renderDiagHistory() {
+      const rawHist = getStorage(STORAGE_KEYS.diagHistory, []);
+      const hist = Array.isArray(rawHist) ? rawHist : [];
+      updateHistoryButtonUI();
+      const list = document.getElementById("diag-history-list");
+      if (!list) return;
+      if (hist.length === 0) {
+        list.innerHTML = `<div class="bg-white p-6 rounded-2xl text-center text-xs text-gray-500 border border-green-100">Belum ada riwayat diagnosa.</div>`;
+        return;
+      }
+      list.innerHTML = hist
+        .map(
+          (item) => `
+        <div class="bg-white p-3.5 rounded-2xl border border-green-100 shadow-sm space-y-2">
+          <div class="flex justify-between items-start gap-2">
+            <div class="min-w-0">
+              <span class="text-[10px] font-bold bg-green-100 text-green-800 px-2 py-0.5 rounded-full">${escapeHtml(item.komoditas)}</span>
+              <h4 class="text-sm font-extrabold text-gray-900 mt-1">${escapeHtml(item.penyakit)}</h4>
+            </div>
+            <span class="shrink-0 text-xs font-bold text-green-700 bg-green-50 px-2 py-0.5 rounded-full border border-green-200">${Number(item.persentase) || 0}%</span>
+          </div>
+          <p class="text-[11px] text-gray-500">${escapeHtml(item.tanggal)} • Gejala: ${escapeHtml(item.gejala)}</p>
+          ${
+            item.solusi
+              ? `<div class="bg-amber-50 rounded-xl p-2.5 border border-amber-100 text-xs text-gray-700 leading-relaxed"><strong class="text-amber-900 block mb-0.5">Solusi Pengendalian:</strong>${escapeHtml(item.solusi)}</div>`
+              : ""
+          }
+        </div>
+      `
+        )
+        .join("");
+    }
+
+    document.getElementById("btn-toggle-history").addEventListener("click", () => {
+      setDiagHistoryView(!isDiagHistoryOpen, true);
+    });
+
+    document.getElementById("btn-clear-diag-history").addEventListener("click", () => {
+      setStorage(STORAGE_KEYS.diagHistory, []);
+      renderDiagHistory();
+      showToast("Riwayat diagnosa dihapus.");
+    });
+
+    /* =========================================================================
+     * 3. KALKULATOR DOSIS
+     * ========================================================================= */
+    const tabPest = document.getElementById("tab-calc-pest");
+    const tabFert = document.getElementById("tab-calc-fert");
+    const panelPest = document.getElementById("calc-pest-panel");
+    const panelFert = document.getElementById("calc-fert-panel");
+
+    tabPest.addEventListener("click", () => {
+      tabPest.className = "py-2.5 rounded-lg text-sm font-bold bg-white text-green-900 shadow-sm transition";
+      tabFert.className = "py-2.5 rounded-lg text-sm font-bold text-green-800 transition";
+      panelPest.classList.remove("hidden");
+      panelFert.classList.add("hidden");
+    });
+
+    tabFert.addEventListener("click", () => {
+      tabFert.className = "py-2.5 rounded-lg text-sm font-bold bg-white text-green-900 shadow-sm transition";
+      tabPest.className = "py-2.5 rounded-lg text-sm font-bold text-green-800 transition";
+      panelFert.classList.remove("hidden");
+      panelPest.classList.add("hidden");
+    });
+
+    function syncTankPresetHighlight() {
+      const tankInput = document.getElementById("pest-tank-size");
+      if (!tankInput) return;
+      const val = parseFloat(tankInput.value);
+      document.querySelectorAll(".tank-preset").forEach((btn) => {
+        const isActive = parseFloat(btn.dataset.tank) === val;
+        btn.className = isActive
+          ? "tank-preset flex-1 py-2 rounded-lg text-xs font-bold border border-green-600 bg-green-700 text-white"
+          : "tank-preset flex-1 py-2 rounded-lg text-xs font-bold border border-green-200 bg-green-50 text-green-900";
+      });
+    }
+
+    document.querySelectorAll(".tank-preset").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.getElementById("pest-tank-size").value = btn.dataset.tank;
+        syncTankPresetHighlight();
+      });
+    });
+
+    document.getElementById("pest-tank-size").addEventListener("input", syncTankPresetHighlight);
+
+    document.getElementById("btn-calc-pest").addEventListener("click", () => {
+      const tankSize = parseFloat(document.getElementById("pest-tank-size").value) || 0;
+      const dosePerL = parseFloat(document.getElementById("pest-dose").value) || 0;
+      const unit = document.getElementById("pest-unit").value;
+      const qty = parseFloat(document.getElementById("pest-qty").value) || 0;
+      const mode = document.getElementById("pest-mode").value;
+
+      if (tankSize <= 0 || dosePerL <= 0 || qty <= 0) {
+        showToast("Isi semua angka dengan benar.");
+        return;
+      }
+
+      const perTank = tankSize * dosePerL;
+      const coveragePerTank = (tankSize / 15) * 200; // Standar: 15L ≈ 200 m²
+      let totalTanks = qty;
+      let areaInfo = "";
+
+      if (AREA_TO_M2[mode]) {
+        const totalM2 = qty * AREA_TO_M2[mode];
+        totalTanks = totalM2 / coveragePerTank;
+        areaInfo = `
+          <div class="flex justify-between text-xs text-gray-600">
+            <span>Luas lahan (≈ ${Math.round(coveragePerTank)} m²/tangki):</span>
+            <strong>${totalM2.toLocaleString("id-ID")} m²</strong>
+          </div>`;
+      }
+
+      const totalNeeded = perTank * totalTanks;
+      const res = document.getElementById("pest-result");
+      res.classList.remove("hidden");
+      res.innerHTML = `
+        <div class="text-xs font-bold text-green-900 uppercase">Hasil Perhitungan Pestisida</div>
+        <div class="flex justify-between gap-2 text-sm">
+          <span>Takaran per tangki (${tankSize} L):</span>
+          <strong class="shrink-0">${perTank.toFixed(1)} ${escapeHtml(unit)}</strong>
+        </div>
+        ${areaInfo}
+        <div class="flex justify-between gap-2 text-sm">
+          <span>Estimasi jumlah tangki:</span>
+          <strong class="shrink-0">${totalTanks.toFixed(1)} tangki</strong>
+        </div>
+        <div class="flex justify-between gap-2 text-base pt-2 border-t border-green-200 text-green-900">
+          <span>Total obat dibutuhkan:</span>
+          <strong class="shrink-0">${totalNeeded.toFixed(1)} ${escapeHtml(unit)}</strong>
+        </div>
+      `;
+    });
+
+    document.getElementById("btn-calc-fert").addEventListener("click", () => {
+      const area = parseFloat(document.getElementById("fert-area").value) || 0;
+      const unit = document.getElementById("fert-unit").value;
+      const dosePerHa = parseFloat(document.getElementById("fert-dose").value) || 0;
+
+      if (area <= 0 || dosePerHa <= 0) {
+        showToast("Isi luas lahan dan dosis dengan benar.");
+        return;
+      }
+
+      const areaM2 = area * (AREA_TO_M2[unit] || 1);
+      const totalKg = (areaM2 / 10000) * dosePerHa;
+      const res = document.getElementById("fert-result");
+      res.classList.remove("hidden");
+      res.innerHTML = `
+        <div class="text-xs font-bold text-green-900 uppercase">Hasil Kebutuhan Pupuk</div>
+        <div class="flex justify-between gap-2 text-sm">
+          <span>Luas lahan setara:</span>
+          <strong class="shrink-0">${areaM2.toLocaleString("id-ID")} m²</strong>
+        </div>
+        <div class="flex justify-between gap-2 text-base pt-1.5 border-t border-green-200 text-green-900">
+          <span>Total pupuk dibutuhkan:</span>
+          <strong class="shrink-0">${totalKg.toFixed(2)} kg</strong>
+        </div>
+        <div class="text-[11px] text-gray-600 bg-white/80 p-2 rounded-lg border border-green-100">
+          Contoh pembagian cepat: <strong>Urea ≈ ${(totalKg * 0.45).toFixed(1)} kg</strong> &amp; <strong>NPK ≈ ${(totalKg * 0.55).toFixed(1)} kg</strong>
+        </div>
+      `;
+    });
+
+    /* =========================================================================
+     * 4. CATATAN BIAYA & PANEN
+     * ========================================================================= */
+    document.getElementById("cost-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const nominal = parseFloat(document.getElementById("cost-amount").value);
+      if (!nominal || nominal <= 0) return;
+
+      const rawList = getStorage(STORAGE_KEYS.costs, []);
+      const list = Array.isArray(rawList) ? rawList : [];
+      list.unshift({
+        id: Date.now(),
+        tanggal: new Date().toLocaleDateString("id-ID", {
+          day: "2-digit",
+          month: "short",
+          year: "numeric"
+        }),
+        komoditas: document.getElementById("cost-crop").value,
+        tipe: document.getElementById("cost-type").value,
+        kategori: document.getElementById("cost-category").value,
+        nominal,
+        catatan: document.getElementById("cost-note").value.trim()
+      });
+      setStorage(STORAGE_KEYS.costs, list);
+      document.getElementById("cost-amount").value = "";
+      document.getElementById("cost-note").value = "";
+      renderCosts();
+      updateHomeStats();
+      showToast("Catatan berhasil disimpan.");
+    });
+
+    function deleteCost(id) {
+      const rawList = getStorage(STORAGE_KEYS.costs, []);
+      const list = Array.isArray(rawList) ? rawList : [];
+      setStorage(
+        STORAGE_KEYS.costs,
+        list.filter((c) => c && c.id !== id)
+      );
+      renderCosts();
+      updateHomeStats();
+      showToast("Catatan dihapus.");
+    }
+
+    function renderCosts() {
+      const rawList = getStorage(STORAGE_KEYS.costs, []);
+      const list = Array.isArray(rawList) ? rawList : [];
+      const totalOut = list
+        .filter((c) => c && c.tipe === "Pengeluaran")
+        .reduce((s, c) => s + Number(c.nominal || 0), 0);
+      const totalIn = list
+        .filter((c) => c && c.tipe === "Pendapatan")
+        .reduce((s, c) => s + Number(c.nominal || 0), 0);
+      const net = totalIn - totalOut;
+
+      const outEl = document.getElementById("cost-summary-out");
+      const inEl = document.getElementById("cost-summary-in");
+      const netEl = document.getElementById("cost-summary-net");
+      if (outEl) outEl.textContent = formatRupiah(totalOut);
+      if (inEl) inEl.textContent = formatRupiah(totalIn);
+      if (netEl) {
+        netEl.textContent = formatRupiah(net);
+        netEl.className = `text-xs sm:text-sm font-extrabold mt-1 break-words ${
+          net < 0 ? "text-red-700" : "text-green-900"
+        }`;
+      }
+
+      const container = document.getElementById("cost-list");
+      if (!container) return;
+      if (list.length === 0) {
+        container.innerHTML = `<div class="bg-white p-6 rounded-2xl text-center text-xs text-gray-500 border border-green-100">Belum ada catatan biaya atau panen.</div>`;
+        return;
+      }
+
+      container.innerHTML = list
+        .map(
+          (item) => `
+        <div class="bg-white p-3.5 rounded-2xl border border-green-100 shadow-sm flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                item.tipe === "Pendapatan"
+                  ? "bg-green-100 text-green-800"
+                  : "bg-red-50 text-red-700"
+              }">${escapeHtml(item.kategori)}</span>
+              <span class="text-[10px] font-semibold bg-gray-100 text-gray-700 px-2 py-0.5 rounded-full">${escapeHtml(item.komoditas)}</span>
+            </div>
+            <div class="text-sm font-extrabold mt-1 ${
+              item.tipe === "Pendapatan" ? "text-green-700" : "text-red-700"
+            }">${item.tipe === "Pendapatan" ? "+" : "-"}${formatRupiah(item.nominal)}</div>
+            <div class="text-[11px] text-gray-500 truncate">${escapeHtml(item.tanggal)}${
+              item.catatan ? " • " + escapeHtml(item.catatan) : ""
+            }</div>
+          </div>
+          <button type="button" onclick="deleteCost(${Number(item.id) || 0})" class="p-2 rounded-lg text-red-600 bg-red-50 hover:bg-red-100 text-xs font-bold shrink-0">Hapus</button>
+        </div>
+      `
+        )
+        .join("");
+    }
+
+    /* =========================================================================
+     * 5. KALENDER TANAM & PENGINGAT
+     * ========================================================================= */
+    document.getElementById("calendar-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const crop = document.getElementById("cal-crop").value;
+      const dateStr = document.getElementById("cal-date").value;
+      if (!dateStr) return;
+
+      const baseDate = new Date(dateStr + "T00:00:00");
+      if (Number.isNaN(baseDate.getTime())) {
+        showToast("Format tanggal tanam tidak valid.");
+        return;
+      }
+
+      const nowStamp = Date.now();
+      const tasks = (SCHEDULE_TEMPLATES[crop] || []).map((t, idx) => {
+        const d = new Date(baseDate);
+        d.setDate(d.getDate() + t.hst);
+        return {
+          id: nowStamp + idx,
+          hst: t.hst,
+          tipe: t.tipe,
+          tugas: t.tugas,
+          tanggal: d.toLocaleDateString("id-ID", {
+            day: "2-digit",
+            month: "short",
+            year: "numeric"
+          }),
+          done: false
+        };
+      });
+
+      const rawSchedules = getStorage(STORAGE_KEYS.schedules, []);
+      const schedules = Array.isArray(rawSchedules) ? rawSchedules : [];
+      schedules.unshift({
+        id: nowStamp,
+        crop,
+        tanamDate: baseDate.toLocaleDateString("id-ID", {
+          day: "2-digit",
+          month: "short",
+          year: "numeric"
+        }),
+        tasks
+      });
+      setStorage(STORAGE_KEYS.schedules, schedules);
+      renderSchedules();
+      updateHomeStats();
+      showToast(`Jadwal ${crop} berhasil dibuat!`);
+    });
+
+    function toggleTask(scheduleId, taskId) {
+      const rawSchedules = getStorage(STORAGE_KEYS.schedules, []);
+      const schedules = Array.isArray(rawSchedules) ? rawSchedules : [];
+      const s = schedules.find((x) => x && x.id === scheduleId);
+      if (s && Array.isArray(s.tasks)) {
+        const t = s.tasks.find((x) => x && x.id === taskId);
+        if (t) t.done = !t.done;
+      }
+      setStorage(STORAGE_KEYS.schedules, schedules);
+      renderSchedules();
+      updateHomeStats();
+    }
+
+    function deleteSchedule(scheduleId) {
+      const rawSchedules = getStorage(STORAGE_KEYS.schedules, []);
+      const schedules = Array.isArray(rawSchedules) ? rawSchedules : [];
+      setStorage(
+        STORAGE_KEYS.schedules,
+        schedules.filter((x) => x && x.id !== scheduleId)
+      );
+      renderSchedules();
+      updateHomeStats();
+      showToast("Jadwal tanam dihapus.");
+    }
+
+    function renderSchedules() {
+      const rawSchedules = getStorage(STORAGE_KEYS.schedules, []);
+      const schedules = Array.isArray(rawSchedules) ? rawSchedules : [];
+      const container = document.getElementById("calendar-list");
+      if (!container) return;
+
+      if (schedules.length === 0) {
+        container.innerHTML = `<div class="bg-white p-6 rounded-2xl text-center text-xs text-gray-500 border border-green-100">Belum ada jadwal tanam. Buat jadwal di atas untuk pengingat otomatis.</div>`;
+        return;
+      }
+
+      container.innerHTML = schedules
+        .map((s) => {
+          const tasks = Array.isArray(s.tasks) ? s.tasks : [];
+          return `
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-green-100 space-y-2.5">
+          <div class="flex items-center justify-between border-b border-gray-100 pb-2">
+            <div>
+              <h4 class="text-sm font-extrabold text-green-900">${escapeHtml(s.crop)}</h4>
+              <p class="text-[11px] text-gray-500">Tanam (HST 0): ${escapeHtml(s.tanamDate)}</p>
+            </div>
+            <button type="button" onclick="deleteSchedule(${Number(s.id) || 0})" class="text-[11px] font-bold text-red-600 bg-red-50 px-2.5 py-1 rounded-lg">Hapus</button>
+          </div>
+          <div class="space-y-2">
+            ${tasks
+              .map(
+                (t) => `
+              <label class="flex items-start gap-2.5 p-2.5 rounded-xl border cursor-pointer transition ${
+                t.done
+                  ? "bg-gray-50 border-gray-200 opacity-70"
+                  : "bg-green-50/40 border-green-100"
+              }">
+                <input type="checkbox" class="custom-checkbox mt-0.5" ${
+                  t.done ? "checked" : ""
+                } onchange="toggleTask(${Number(s.id) || 0}, ${Number(t.id) || 0})" />
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="text-[10px] font-bold bg-green-800 text-white px-1.5 py-0.5 rounded">HST ${Number(t.hst) || 0}</span>
+                    <span class="text-[10px] font-semibold ${
+                      t.tipe === "Semprot"
+                        ? "bg-amber-100 text-amber-800"
+                        : "bg-green-100 text-green-800"
+                    } px-1.5 py-0.5 rounded">${escapeHtml(t.tipe)}</span>
+                    <span class="text-[11px] text-gray-500">${escapeHtml(t.tanggal)}</span>
+                  </div>
+                  <p class="text-xs font-medium mt-1 ${
+                    t.done ? "line-through text-gray-500" : "text-gray-800"
+                  }">${escapeHtml(t.tugas)}</p>
+                </div>
+              </label>
+            `
+              )
+              .join("")}
+          </div>
+        </div>
+      `;
+        })
+        .join("");
+    }
+
+    /* =========================================================================
+     * BACKSOUND PERSAWAHAN PEDESAAN (MP3 + FALLBACK SUARA ALAM SINTESIS)
+     * ========================================================================= */
+    let isAudioEnabled = false;
+    let isAudioPlaying = false;
+    let isBacksoundMp3Missing = false;
+    let isBacksoundUsingSynth = false;
+    let bgAudioEl = null;
+    let bgAudioLoaded = false;
+    let audioCtx = null;
+    let synthMasterGain = null;
+    let synthSourceNode = null;
+    let synthLfoNode = null;
+    let synthChirpTimer = null;
+    let pendingUnlockListener = null;
+    let audioListenersBound = false;
+    let hasProbedBacksound = false;
+
+    /**
+     * Membaca preferensi audio tersimpan: true (nyala), false (mati), atau null (baru).
+     */
+    function getStoredAudioPreference() {
+      const raw = safeGetRawStorage(STORAGE_KEYS.audioEnabled);
+      if (raw === "1") return true;
+      if (raw === "0") return false;
+      return null;
+    }
+
+    /**
+     * Menyinkronkan ikon dan label tombol audio di header maupun beranda.
+     */
+    function updateAudioUI() {
+      const hdrBtn = document.getElementById("btn-toggle-audio");
+      const hdrIcon = document.getElementById("header-audio-icon");
+      const homeBtn = document.getElementById("btn-home-audio");
+      const homeIcon = document.getElementById("home-audio-icon");
+      const homeLabel = document.getElementById("home-audio-label");
+
+      const statusText = isAudioPlaying ? "Nyala" : (isAudioEnabled ? "Siap" : "Mati");
+      const icon = isAudioEnabled ? (isAudioPlaying ? "🔊" : "🔉") : "🔇";
+
+      if (hdrBtn) {
+        hdrBtn.classList.toggle("is-playing", isAudioPlaying);
+        hdrBtn.setAttribute("aria-pressed", String(isAudioEnabled));
+        hdrBtn.setAttribute(
+          "aria-label",
+          isAudioEnabled ? "Matikan suara suasana sawah" : "Nyalakan suara suasana sawah"
+        );
+        hdrBtn.title = `Suara Sawah: ${statusText}`;
+      }
+      if (hdrIcon) hdrIcon.textContent = icon;
+
+      if (homeBtn) {
+        homeBtn.setAttribute("aria-pressed", String(isAudioEnabled));
+        homeBtn.classList.toggle("border-green-300/70", isAudioPlaying);
+        homeBtn.classList.toggle("bg-green-600/40", isAudioPlaying);
+      }
+      if (homeIcon) homeIcon.textContent = icon;
+      if (homeLabel) homeLabel.textContent = `Suara Sawah: ${statusText}`;
+    }
+
+    function clearPendingAudioUnlock() {
+      if (!pendingUnlockListener) return;
+      document.removeEventListener("pointerdown", pendingUnlockListener, true);
+      document.removeEventListener("keydown", pendingUnlockListener, true);
+      pendingUnlockListener = null;
+    }
+
+    /**
+     * Karena browser HP memblokir autoplay bersuara sebelum ada interaksi,
+     * listener ini menyalakan audio tepat pada ketukan pertama pengguna.
+     */
+    function armPendingAudioUnlock() {
+      if (pendingUnlockListener || !isAudioEnabled) return;
+      pendingUnlockListener = (e) => {
+        if (e.target && e.target.closest && e.target.closest("#btn-toggle-audio, #btn-home-audio")) {
+          clearPendingAudioUnlock();
+          return;
+        }
+        clearPendingAudioUnlock();
+        if (isAudioEnabled && !document.hidden) {
+          startBacksound(false);
+        }
+      };
+      document.addEventListener("pointerdown", pendingUnlockListener, true);
+      document.addEventListener("keydown", pendingUnlockListener, true);
+    }
+
+    /**
+     * Mengecek keberadaan backsound.mp3 sekali saja saat online agar fallback
+     * suara alam langsung aktif pada interaksi pertama tanpa jeda.
+     */
+    async function probeBacksoundFile() {
+      if (hasProbedBacksound) return;
+      hasProbedBacksound = true;
+      const cleanSrc = typeof BACKSOUND_SRC === "string" ? BACKSOUND_SRC.trim() : "";
+      if (!cleanSrc) {
+        isBacksoundMp3Missing = true;
+        return;
+      }
+      if (!navigator.onLine) return;
+      try {
+        const res = await fetch(cleanSrc, { method: "HEAD" });
+        const contentType = (res.headers.get("Content-Type") || "").toLowerCase();
+        if (res.status === 404 || (res.ok && contentType.includes("text/html"))) {
+          isBacksoundMp3Missing = true;
+        }
+      } catch {
+        // Biarkan false agar cache offline Service Worker tetap bisa dicoba
+      }
+    }
+
+    function stopAmbientSynth() {
+      if (synthChirpTimer) {
+        clearTimeout(synthChirpTimer);
+        synthChirpTimer = null;
+      }
+      const gainToStop = synthMasterGain;
+      const srcToStop = synthSourceNode;
+      const lfoToStop = synthLfoNode;
+      synthMasterGain = null;
+      synthSourceNode = null;
+      synthLfoNode = null;
+
+      if (gainToStop && audioCtx) {
+        try {
+          const now = audioCtx.currentTime;
+          gainToStop.gain.cancelScheduledValues(now);
+          gainToStop.gain.setTargetAtTime(0.0001, now, 0.08);
+        } catch {}
+      }
+
+      setTimeout(() => {
+        try { if (srcToStop) srcToStop.stop(); } catch {}
+        try { if (lfoToStop) lfoToStop.stop(); } catch {}
+        try { if (srcToStop) srcToStop.disconnect(); } catch {}
+        try { if (lfoToStop) lfoToStop.disconnect(); } catch {}
+        try { if (gainToStop) gainToStop.disconnect(); } catch {}
+      }, 180);
+      isBacksoundUsingSynth = false;
+    }
+
+    /**
+     * Menjadwalkan kicau burung sawah lembut secara acak agar suasana terasa alami.
+     */
+    function scheduleBirdChirp() {
+      if (!isBacksoundUsingSynth || !audioCtx || !synthMasterGain || document.hidden) return;
+      const delayMs = 3200 + Math.random() * 5200;
+      synthChirpTimer = setTimeout(() => {
+        if (!isBacksoundUsingSynth || !audioCtx || !synthMasterGain || document.hidden) return;
+        try {
+          const now = audioCtx.currentTime;
+          const notes = Math.random() > 0.4 ? 2 : 3;
+          const baseFreq = 1650 + Math.random() * 650;
+
+          for (let i = 0; i < notes; i++) {
+            const start = now + i * 0.14;
+            const osc = audioCtx.createOscillator();
+            const chirpFilter = audioCtx.createBiquadFilter();
+            const env = audioCtx.createGain();
+
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(baseFreq, start);
+            osc.frequency.exponentialRampToValueAtTime(
+              baseFreq * (1.18 + Math.random() * 0.16),
+              start + 0.06
+            );
+            osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.96, start + 0.12);
+
+            chirpFilter.type = "lowpass";
+            chirpFilter.frequency.value = 2500;
+
+            env.gain.setValueAtTime(0.0001, start);
+            env.gain.exponentialRampToValueAtTime(0.065, start + 0.025);
+            env.gain.exponentialRampToValueAtTime(0.0001, start + 0.12);
+
+            osc.connect(chirpFilter);
+            chirpFilter.connect(env);
+            env.connect(synthMasterGain);
+
+            osc.start(start);
+            osc.stop(start + 0.13);
+          }
+        } catch {}
+        scheduleBirdChirp();
+      }, delayMs);
+    }
+
+    /**
+     * Menghasilkan suara alam persawahan (angin sepoi & kicau burung) menggunakan
+     * Web Audio API sebagai fallback ketika file backsound.mp3 belum diunggah.
+     */
+    async function startAmbientSynth() {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return false;
+
+      try {
+        if (!audioCtx) audioCtx = new AudioCtx();
+        if (audioCtx.state === "suspended") {
+          await audioCtx.resume();
+        }
+        if (audioCtx.state !== "running") return false;
+        if (isBacksoundUsingSynth && synthSourceNode) return true;
+
+        const sampleRate = audioCtx.sampleRate;
+        const bufferSize = sampleRate * 4;
+        const noiseBuffer = audioCtx.createBuffer(1, bufferSize, sampleRate);
+        const data = noiseBuffer.getChannelData(0);
+
+        // Pink noise untuk efek hembusan angin di daun padi & aliran air parit
+        let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+        for (let i = 0; i < bufferSize; i++) {
+          const white = Math.random() * 2 - 1;
+          b0 = 0.99886 * b0 + white * 0.0555179;
+          b1 = 0.99332 * b1 + white * 0.0750759;
+          b2 = 0.96900 * b2 + white * 0.1538520;
+          b3 = 0.86650 * b3 + white * 0.3104856;
+          b4 = 0.55000 * b4 + white * 0.5329522;
+          b5 = -0.7616 * b5 - white * 0.0168980;
+          data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.04;
+          b6 = white * 0.115926;
+        }
+
+        const src = audioCtx.createBufferSource();
+        src.buffer = noiseBuffer;
+        src.loop = true;
+
+        const breezeFilter = audioCtx.createBiquadFilter();
+        breezeFilter.type = "lowpass";
+        breezeFilter.frequency.value = 460;
+        breezeFilter.Q.value = 0.7;
+
+        const lfo = audioCtx.createOscillator();
+        const lfoGain = audioCtx.createGain();
+        lfo.type = "sine";
+        lfo.frequency.value = 0.11;
+        lfoGain.gain.value = 170;
+        lfo.connect(lfoGain);
+        lfoGain.connect(breezeFilter.frequency);
+
+        const masterGain = audioCtx.createGain();
+        masterGain.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+        masterGain.gain.setTargetAtTime(DEFAULT_BACKSOUND_VOLUME * 1.4, audioCtx.currentTime, 0.4);
+
+        src.connect(breezeFilter);
+        breezeFilter.connect(masterGain);
+        masterGain.connect(audioCtx.destination);
+
+        src.start();
+        lfo.start();
+
+        synthMasterGain = masterGain;
+        synthSourceNode = src;
+        synthLfoNode = lfo;
+        isBacksoundUsingSynth = true;
+        isAudioPlaying = true;
+        scheduleBirdChirp();
+        updateAudioUI();
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    function stopAllBacksound() {
+      if (bgAudioEl) {
+        try { bgAudioEl.pause(); } catch {}
+      }
+      stopAmbientSynth();
+      isAudioPlaying = false;
+      updateAudioUI();
+    }
+
+    async function startBacksound(showFeedback = false) {
+      if (!isAudioEnabled || document.hidden) return;
+      const cleanSrc = typeof BACKSOUND_SRC === "string" ? BACKSOUND_SRC.trim() : "";
+
+      if (cleanSrc && !isBacksoundMp3Missing && bgAudioEl) {
+        try {
+          if (!bgAudioLoaded) {
+            bgAudioEl.src = cleanSrc;
+            bgAudioEl.volume = DEFAULT_BACKSOUND_VOLUME;
+            bgAudioLoaded = true;
+          }
+          stopAmbientSynth();
+          await bgAudioEl.play();
+          isAudioPlaying = true;
+          clearPendingAudioUnlock();
+          updateAudioUI();
+          if (showFeedback) showToast("Suara sawah dinyalakan.");
+          return;
+        } catch (err) {
+          if (err && err.name === "NotAllowedError") {
+            isAudioPlaying = false;
+            updateAudioUI();
+            armPendingAudioUnlock();
+            return;
+          }
+          isBacksoundMp3Missing = true;
+        }
+      }
+
+      const synthStarted = await startAmbientSynth();
+      if (synthStarted) {
+        clearPendingAudioUnlock();
+        if (showFeedback) showToast("Suara sawah dinyalakan.");
+      } else {
+        isAudioPlaying = false;
+        updateAudioUI();
+        armPendingAudioUnlock();
+      }
+    }
+
+    function toggleBacksound() {
+      if (isAudioEnabled) {
+        isAudioEnabled = false;
+        safeSetRawStorage(STORAGE_KEYS.audioEnabled, "0");
+        clearPendingAudioUnlock();
+        stopAllBacksound();
+        showToast("Suara sawah dimatikan.");
+      } else {
+        isAudioEnabled = true;
+        safeSetRawStorage(STORAGE_KEYS.audioEnabled, "1");
+        startBacksound(true);
+      }
+    }
+
+    function setupBacksound() {
+      bgAudioEl = document.getElementById("bg-audio");
+      if (!audioListenersBound) {
+        if (bgAudioEl) {
+          bgAudioEl.addEventListener("error", () => {
+            if (!isBacksoundMp3Missing && bgAudioLoaded) {
+              isBacksoundMp3Missing = true;
+              if (isAudioEnabled && !document.hidden && !isBacksoundUsingSynth) {
+                startAmbientSynth();
+              }
+            }
+          });
+        }
+
+        const hdrBtn = document.getElementById("btn-toggle-audio");
+        const homeBtn = document.getElementById("btn-home-audio");
+        if (hdrBtn) hdrBtn.addEventListener("click", toggleBacksound);
+        if (homeBtn) homeBtn.addEventListener("click", toggleBacksound);
+
+        // Otomatis jeda saat aplikasi di latar belakang / layar HP mati
+        document.addEventListener("visibilitychange", () => {
+          if (document.hidden) {
+            if (bgAudioEl) {
+              try { bgAudioEl.pause(); } catch {}
+            }
+            stopAmbientSynth();
+            isAudioPlaying = false;
+            updateAudioUI();
+          } else if (isAudioEnabled) {
+            startBacksound(false);
+          }
+        });
+
+        audioListenersBound = true;
+      }
+
+      probeBacksoundFile();
+      isAudioEnabled = getStoredAudioPreference() === true;
+      updateAudioUI();
+
+      if (isAudioEnabled) {
+        armPendingAudioUnlock();
+      }
+    }
+
+    /* =========================================================================
+     * DUKUNGAN PWA (SERVICE WORKER, INSTALL PROMPT & STATUS OFFLINE)
+     * ========================================================================= */
+    let deferredInstallPrompt = null;
+
+    /**
+     * Menyiapkan tombol pasang aplikasi ke layar utama saat browser mendukung PWA.
+     */
+    function setupPwaEvents() {
+      const installBanner = document.getElementById("pwa-install-banner");
+      const installBtn = document.getElementById("btn-install-pwa");
+
+      window.addEventListener("beforeinstallprompt", (event) => {
+        event.preventDefault();
+        deferredInstallPrompt = event;
+        if (installBanner) installBanner.classList.remove("hidden");
+      });
+
+      if (installBtn) {
+        installBtn.addEventListener("click", async () => {
+          if (!deferredInstallPrompt) return;
+          try {
+            deferredInstallPrompt.prompt();
+            await deferredInstallPrompt.userChoice;
+          } catch {}
+          deferredInstallPrompt = null;
+          if (installBanner) installBanner.classList.add("hidden");
+        });
+      }
+
+      window.addEventListener("appinstalled", () => {
+        deferredInstallPrompt = null;
+        if (installBanner) installBanner.classList.add("hidden");
+        showToast("KoncoTani berhasil dipasang di layar utama!");
+      });
+
+      // Sinkronkan indikator suhu saat koneksi internet terputus/kembali
+      window.addEventListener("offline", () => {
+        const tempEl = document.getElementById("live-temperature");
+        if (tempEl) tempEl.textContent = "Offline";
+      });
+
+      window.addEventListener("online", () => {
+        fetchLiveTemperature();
+      });
+    }
+
+    /**
+     * Mendaftarkan Service Worker secara aman hanya pada HTTPS (misal GitHub Pages)
+     * atau localhost agar tidak menimbulkan error saat file dibuka secara lokal/preview.
+     */
+    function registerServiceWorker() {
+      if (!("serviceWorker" in navigator)) return;
+
+      const isLocalhost =
+        window.location.hostname === "localhost" ||
+        window.location.hostname === "127.0.0.1";
+      const isSecureContext = window.location.protocol === "https:" || isLocalhost;
+      if (!isSecureContext) return;
+
+      const register = () => {
+        navigator.serviceWorker
+          .register("./sw.js", { scope: "./" })
+          .then((registration) => {
+            registration.addEventListener("updatefound", () => {
+              const newWorker = registration.installing;
+              if (!newWorker) return;
+              newWorker.addEventListener("statechange", () => {
+                if (
+                  newWorker.state === "installed" &&
+                  navigator.serviceWorker.controller
+                ) {
+                  showToast("Versi baru tersedia. Tutup & buka ulang aplikasi untuk memperbarui.");
+                }
+              });
+            });
+          })
+          .catch(() => {
+            // Abaikan error agar aplikasi utama tetap berjalan normal
+          });
+      };
+
+      if (document.readyState === "complete") {
+        register();
+      } else {
+        window.addEventListener("load", register);
+      }
+    }
+
+    setupPwaEvents();
+    registerServiceWorker();
+    initApp();
+  </script>
+</body>
+</html>
