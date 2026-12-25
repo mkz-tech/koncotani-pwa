@@ -1,51 +1,44 @@
 # koncotani-pwa
-KoncoTani (PWA) — Panduan Pasang ke GitHub Pages
+KoncoTani — Panduan Instalasi di Chrome Android
+Asisten'e Wong Tani • Dibuat oleh PokTan Sri Utomo
+(Sumberjo – Karangrejo – Garum – Blitar)
 
-Susunan file yang harus berada di satu folder utama (root) repositori GitHub Anda:
+Panduan ini membantu Anda memasang aplikasi KoncoTani langsung ke layar utama HP Android menggunakan Google Chrome, sehingga bisa dibuka seperti aplikasi biasa dan tetap jalan saat offline (tanpa sinyal) di sawah.
 
-koncotani/
-├── index.html      (ganti nama dari koncotani_asisten_pertanian_multi_komoditas.html)
-├── manifest.json
-├── sw.js
-├── logo.png        (logo utama di layar awal & header)
-├── icon-192.png    (logo ukuran tepat 192 × 192 px, format PNG)
-├── icon-512.png    (logo ukuran tepat 512 × 512 px, format PNG)
-└── README.md       (opsional)
+Persiapan Sebelum Memasang
+Pastikan HP terhubung ke internet (Wi-Fi atau paket data) untuk membuka dan mengunduh aplikasi pertama kali.
+Gunakan browser Google Chrome versi terbaru (ikon lingkaran warna merah, kuning, hijau, biru).
+
+Siapkan link resmi aplikasi KoncoTani Anda:
+https://mkz-tech.github.io/koncotani/
 
 
-Catatan Ukuran Ikon: Pastikan icon-192.png benar-benar berukuran 192×192 piksel dan icon-512.png berukuran 512×512 piksel (format PNG persegi) agar Android/Chrome mengizinkan instalasi penuh sebagai aplikasi.
+Saat link ditekan di WhatsApp, halaman biasanya terbuka di browser bawaan WhatsApp (bukan Chrome), sehingga tombol pemasangan tidak muncul.
+Solusi: Tekan ikon titik tiga (⋮) di pojok kanan atas → pilih Buka di Chrome (Open in Chrome).
 
-Langkah Deploy di GitHub Pages
+Cara 1 — Pasang Otomatis Lewat Tombol di Aplikasi (Paling Mudah)
+Buka link KoncoTani di Google Chrome.
+Pada layar awal, isi kolom Siapa nama panggilan Anda? (contoh: Gus Haren / Zen RT), lalu tekan tombol Masuk ke Aplikasi →.
+Setelah masuk ke halaman Beranda, perhatikan kotak bertuliskan Pasang KoncoTani di HP.
+Tekan tombol hijau Pasang.
+Pada jendela konfirmasi Chrome yang muncul, tekan Instal (Install).
+Tunggu beberapa detik hingga muncul pemberitahuan "KoncoTani berhasil dipasang di layar utama!".
+Tutup Chrome, lalu cek ikon KoncoTani di layar utama atau daftar aplikasi HP Anda.
 
-Buat akun atau login di GitHub.
+Cara 2 — Pasang Manual Lewat Menu Chrome
+Gunakan cara ini apabila kotak Pasang KoncoTani di HP tidak muncul di halaman Beranda:
+Pastikan link KoncoTani sudah terbuka penuh di Google Chrome.
+Tekan ikon titik tiga (⋮) di pojok kanan atas layar Chrome.
+Pilih menu Instal aplikasi (Install app) atau Tambahkan ke layar utama (Add to Home screen).
+Jika muncul pilihan Instal atau Buat pintasan, pilih Instal agar terbuka penuh tanpa bilah alamat browser.
+Tekan Instal sekali lagi untuk mengonfirmasi.
+Tunggu proses selesai, lalu buka aplikasi dari ikon KoncoTani di layar utama HP.
 
-Klik New repository → beri nama misalnya koncotani → pilih Public → klik Create repository.
-
-Klik uploading an existing file, lalu unggah semua file di atas (index.html, manifest.json, sw.js, logo.png, icon-192.png, icon-512.png).
-
-Klik Commit changes.
-
-Buka tab Settings → menu Pages (di sisi kiri).
-
-Pada bagian Build and deployment:
-
-Source: Deploy from a branch
-
-Branch: main dan folder / (root)
-
-Klik Save.
-
-Tunggu 1–2 menit lalu refresh halaman Settings → Pages. Link aplikasi akan muncul dalam format:
-https://username-anda.github.io/koncotani/
-
-Cara Pasang ke HP Petani
-
-Android (Chrome): Buka link → tekan tombol Pasang pada banner di halaman Beranda (atau menu titik tiga ⋮ → Tambahkan ke layar utama / Instal aplikasi).
-
-iPhone (Safari): Buka link → tekan tombol Bagikan (Share) → pilih Tambahkan ke Layar Utama (Add to Home Screen).
-
-Cara Memperbarui Aplikasi di Kemudian Hari
-
-Edit atau unggah ulang file index.html / logo.png terbaru ke repositori GitHub.
-
-Buka sw.js, lalu naikkan versi CACHE_NAME (misal dari koncotani-static-v1 menjadi koncotani-static-v2) agar HP petani otomatis mengambil versi terbaru.
+Langkah Pertama Setelah Aplikasi Terpasang
+Buka ikon KoncoTani dari layar utama selagi masih ada koneksi internet dan tunggu beberapa detik agar seluruh halaman, ikon, dan aset penting tersimpan otomatis ke memori HP.
+Atur ukuran huruf sesuai kenyamanan mata menggunakan tombol A- (Normal 16px), A (Besar 18px), atau A+ (Ekstra Besar 21px) di bagian atas layar.
+Atur Suara Sawah (backsound pedesaan):
+Pada kunjungan pertama, suara sawah otomatis menyala lembut setelah menekan Masuk ke Aplikasi → (atau saat Anda mengetuk layar pertama kali).
+Untuk mematikan atau menyalakan kembali, tekan ikon speaker (🔊 / 🔇) di kanan atas header atau tombol Suara Sawah di halaman Beranda.
+Suara otomatis dijeda saat layar HP dimatikan atau saat Anda berpindah ke aplikasi lain.
+Penggunaan Offline (Tanpa Sinyal di Sawah / Lahan)
