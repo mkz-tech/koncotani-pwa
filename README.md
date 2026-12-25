@@ -10,7 +10,7 @@ Pastikan HP terhubung ke internet (Wi-Fi atau paket data) untuk membuka dan meng
 Gunakan browser Google Chrome versi terbaru (ikon lingkaran warna merah, kuning, hijau, biru).
 
 Siapkan link resmi aplikasi KoncoTani Anda:
-https://mkz-tech.github.io/koncotani/
+https://mkz-tech.github.io/koncotani-pwa/
 
 
 Saat link ditekan di WhatsApp, halaman biasanya terbuka di browser bawaan WhatsApp (bukan Chrome), sehingga tombol pemasangan tidak muncul.
